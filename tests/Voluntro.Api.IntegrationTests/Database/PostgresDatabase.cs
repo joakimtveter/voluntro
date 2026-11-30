@@ -17,8 +17,8 @@ namespace Voluntro.Api.IntegrationTests.Database;
 /// </remarks>
 public sealed class PostgresDatabase : IAsyncLifetime
 {
-    // The image Aspire 13.6.5 runs in the AppHost; keep them in step.
-    private const string Image = "postgres:18.3";
+    // The image Aspire 17.0.0 runs in the AppHost; keep them in step.
+    private const string Image = "postgres:18.6";
 
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image)
         .WithDatabase("voluntro")

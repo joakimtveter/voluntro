@@ -6,12 +6,12 @@ var postgres = builder.AddPostgres("postgres")
 var database = postgres.AddDatabase("voluntro");
 
 // Applies every module's migrations, then exits. The API never migrates.
-var migrations = builder.AddProject<Projects.Voluntro_MigrationService>("migrations")
+var migrations = builder.AddDotnetProject("migrations", "../Voluntro.MigrationService/Voluntro.MigrationService.csproj")
     .WithReference(database)
     .WaitFor(database);
 
 // Starts only after the migrations have finished with exit code 0.
-var api = builder.AddProject<Projects.Voluntro_Api>("api")
+var api = builder.AddDotnetProject("api", "../Voluntro.Api/Voluntro.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WaitForCompletion(migrations)
