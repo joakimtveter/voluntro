@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The one list of modules, shared by Voluntro.Api and Voluntro.MigrationService. References every module's
+       Infrastructure project; a module under src/Modules that isn't listed fails the architecture tests. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Voluntro.BuildingBlocks.Infrastructure\Voluntro.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

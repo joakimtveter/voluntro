@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Voluntro.ServiceDefaults\Voluntro.ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Voluntro.BuildingBlocks.Infrastructure\Voluntro.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Voluntro.Composition\Voluntro.Composition.csproj" />
   </ItemGroup>
 
 </Project>

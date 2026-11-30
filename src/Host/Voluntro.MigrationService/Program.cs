@@ -1,5 +1,6 @@
 using Voluntro.BuildingBlocks.Infrastructure;
 using Voluntro.BuildingBlocks.Infrastructure.Persistence;
+using Voluntro.Composition;
 using Voluntro.MigrationService;
 
 // Applies every module's migrations, then exits. The API never migrates: Aspire's WaitForCompletion (and later
@@ -11,9 +12,8 @@ builder.AddServiceDefaults();
 
 builder.AddNpgsqlDataSource("voluntro");
 
-// The same modules as Voluntro.Api, listed explicitly. A module missing here never gets its tables;
-// one list shared by both hosts is an open question, decided with Platform.
-builder.AddModules();
+// The same modules as Voluntro.Api, from the one list both hosts share, so no module can miss its tables.
+builder.AddModules(ModuleList.All);
 
 using var host = builder.Build();
 

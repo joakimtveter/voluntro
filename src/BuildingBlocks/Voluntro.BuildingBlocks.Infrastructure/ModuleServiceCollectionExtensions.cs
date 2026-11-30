@@ -2,24 +2,37 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Voluntro.BuildingBlocks.Application;
 
 namespace Voluntro.BuildingBlocks.Infrastructure;
 
 public static class ModuleServiceCollectionExtensions
 {
-    /// <summary>Registers each module in <paramref name="modules"/>. Called once from <c>Program.cs</c>.</summary>
-    public static IHostApplicationBuilder AddModules(this IHostApplicationBuilder builder, params IModule[] modules)
+    /// <summary>
+    /// Registers each module in <paramref name="modules"/>, then checks how they depend on each other. Called once by
+    /// each host, with <c>ModuleList.All</c>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// A module can't be added (see <see cref="AddModule"/>), or the modules' dependencies are invalid
+    /// (see <see cref="ModuleGraph.Validate"/>).
+    /// </exception>
+    public static IHostApplicationBuilder AddModules(this IHostApplicationBuilder builder, IEnumerable<IModule> modules)
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(modules);
 
-        // Until Platform registers the real activation source, every module is enabled.
+        // Every module is enabled until Platform replaces this with its own implementation. TryAdd, and before the
+        // modules' Register: Platform's Register then has to use Replace, because a TryAdd there would silently lose.
         builder.Services.TryAddSingleton<IModuleActivation, AllModulesEnabled>();
 
         foreach (var module in modules)
         {
             builder.Services.AddModule(module, builder.Configuration);
         }
+
+        // Once every module is in: a dependency can only be checked against the full set. Modules a test adds later
+        // with AddModule alone aren't checked; they depend on nothing.
+        ModuleGraph.Validate(RegisteredModules(builder.Services));
 
         return builder;
     }
@@ -70,13 +83,16 @@ public static class ModuleServiceCollectionExtensions
         }
     }
 
-    private static void EnsureNoClash(IServiceCollection services, IModule module)
-    {
-        var registered = services
+    private static List<IModule> RegisteredModules(IServiceCollection services) =>
+        services
             .Where(descriptor => descriptor.ServiceType == typeof(IModule))
             .Select(descriptor => descriptor.ImplementationInstance)
             .OfType<IModule>()
             .ToList();
+
+    private static void EnsureNoClash(IServiceCollection services, IModule module)
+    {
+        var registered = RegisteredModules(services);
 
         if (registered.Any(other => string.Equals(other.Key, module.Key, StringComparison.Ordinal)))
         {

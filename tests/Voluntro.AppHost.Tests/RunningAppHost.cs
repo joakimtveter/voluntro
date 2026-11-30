@@ -13,6 +13,12 @@ public sealed class RunningAppHost : IAsyncLifetime
     // Covers pulling the Postgres image on a cold machine.
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(3);
 
+    /// <summary>
+    /// Postgres without the AppHost's data volume: a fresh database every run, so the tests (on a feature branch, say)
+    /// never migrate the dev database.
+    /// </summary>
+    public static readonly string[] WithoutDataVolume = [$"--{AppHostSettings.UseDataVolume}=false"];
+
     private DistributedApplication? _app;
 
     public DistributedApplication App => _app ?? throw new InvalidOperationException("The AppHost has not been started.");
@@ -25,7 +31,9 @@ public sealed class RunningAppHost : IAsyncLifetime
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(StartupTimeout);
 
-        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Voluntro_AppHost>(timeout.Token);
+        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Voluntro_AppHost>(
+            WithoutDataVolume,
+            timeout.Token);
         _app = await appHost.BuildAsync(timeout.Token);
         await _app.StartAsync(timeout.Token);
 

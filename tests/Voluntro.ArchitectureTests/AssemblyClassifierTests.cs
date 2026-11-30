@@ -35,6 +35,19 @@ public sealed class AssemblyClassifierTests
         Assert.Equal(new ModuleAssembly(module, layer), kind);
     }
 
+    [Theory]
+    [InlineData("Voluntro.Api", "Api")]
+    [InlineData("Voluntro.AppHost", "AppHost")]
+    [InlineData("Voluntro.ServiceDefaults", "ServiceDefaults")]
+    [InlineData("Voluntro.MigrationService", "MigrationService")]
+    [InlineData("Voluntro.Composition", "Composition")]
+    public void Host_projects_are_classified_as_hosts(string name, string host)
+    {
+        var kind = AssemblyClassifier.Classify(name);
+
+        Assert.Equal(new HostAssembly(host), kind);
+    }
+
     [Fact]
     public void BuildingBlocks_is_never_treated_as_a_module()
     {
@@ -52,6 +65,8 @@ public sealed class AssemblyClassifierTests
     [InlineData("Voluntro.Api.Application")]
     [InlineData("Voluntro.AppHost.Infrastructure")]
     [InlineData("Voluntro.ServiceDefaults.Contracts")]
+    [InlineData("Voluntro.MigrationService.Infrastructure")]
+    [InlineData("Voluntro.Composition.Infrastructure")]
     public void Reserved_names_are_never_treated_as_a_module(string name)
     {
         // Each matches the Voluntro.{Module}.{Layer} shape, but the owner is another part of
@@ -73,6 +88,7 @@ public sealed class AssemblyClassifierTests
     [InlineData("voluntro.Membership.Domain")]          // prefix is case-sensitive
     [InlineData("Voluntro.SharedKernel.Tests")]         // only the exact SharedKernel name counts
     [InlineData("Voluntro.BuildingBlocks")]             // BuildingBlocks without a layer
+    [InlineData("Voluntro.Api.IntegrationTests")]       // only the exact host names count
     public void Anything_else_is_unclassified(string name)
     {
         var kind = AssemblyClassifier.Classify(name);

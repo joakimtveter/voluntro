@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Voluntro.BuildingBlocks.Infrastructure;
 
 /// <summary>
-/// A module's entry point, implemented once in each module's Infrastructure project and registered
-/// in <c>Program.cs</c> with <see cref="ModuleServiceCollectionExtensions.AddModules"/>.
+/// A module's entry point, implemented once in each module's Infrastructure project and listed in
+/// <c>ModuleList.All</c> (Voluntro.Composition), which both hosts pass to <see cref="ModuleServiceCollectionExtensions.AddModules"/>.
 /// The module's controllers are the ones in the same assembly as its <see cref="IModule"/>.
 /// </summary>
 public interface IModule
