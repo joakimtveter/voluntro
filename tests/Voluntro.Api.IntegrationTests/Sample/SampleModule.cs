@@ -38,6 +38,7 @@ public sealed class SampleModule : IModule
             .AddValidated<UpdateSampleOrder, UpdateSampleOrderHandler, UpdateSampleOrderValidator>()
             .AddValidated<AddSampleOrderLine, SampleOrderLineId, AddSampleOrderLineHandler, AddSampleOrderLineValidator>()
             .Add<PlaceSampleOrder, PlaceSampleOrderHandler>()
+            .AddValidated<CreateSampleCustomer, SampleCustomerId, CreateSampleCustomerHandler, CreateSampleCustomerValidator>()
             // Publishing runs first on purpose: when counting then fails, the outbox message is already in the change
             // tracker, so the tests prove it is discarded rather than never written.
             .AddDomainEventHandler<SampleOrderPlaced, PublishOrderPlacedHandler>()

@@ -12,6 +12,9 @@ public sealed class SampleCustomerConfiguration : IEntityTypeConfiguration<Sampl
 
         builder.ToTable("customers");
 
-        builder.Property(customer => customer.Name).HasMaxLength(200);
+        builder.Property(customer => customer.Name).HasMaxLength(CreateSampleCustomerValidator.NameMaxLength);
+
+        // Gives the unique-violation tests a constraint to break.
+        builder.HasIndex(customer => customer.Name).IsUnique();
     }
 }

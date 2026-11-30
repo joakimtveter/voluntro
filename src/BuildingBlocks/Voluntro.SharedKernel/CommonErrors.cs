@@ -10,4 +10,11 @@ public static class CommonErrors
     /// no longer matches. The client reloads and tries again.
     /// </summary>
     public static readonly Error ConcurrencyConflict = Error.Conflict("common.concurrency_conflict");
+
+    /// <summary>
+    /// The save would have broken a unique constraint: something with the same unique value was saved first. Handlers
+    /// check first and return a code of their own, so this one shows up only when two requests race. The client
+    /// reloads and sees what is there now.
+    /// </summary>
+    public static readonly Error AlreadyExists = Error.Conflict("common.already_exists");
 }
