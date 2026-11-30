@@ -16,6 +16,18 @@ _Avoid_: Instance, Tenant, Site
 A self-contained feature area of Voluntro, such as Check-in or Small groups. Each one is either a **Core module**, which is always on, or an **Optional module**, which the Organization can enable or disable.
 _Avoid_: Feature, Plugin, App
 
+**Enabled** / **Disabled**:
+Whether an Optional module is switched on for the Organization. A Disabled module keeps its data, but to everyone using Voluntro it looks as if it doesn't exist. Core modules are always Enabled.
+_Avoid_: Active/Inactive, On/Off, Installed
+
+**Organization profile**:
+The Organization's descriptive details: name, short name, organisasjonsnummer, contact details, address and website.
+_Avoid_: Tenant settings, Church info
+
+**Default locale**:
+The language Voluntro falls back to for the Organization when nothing more specific is known about the reader, such as a User's own preferred locale.
+_Avoid_: Default language, System language
+
 **Setup**:
 The one-time process on a new Installation that records the Organization's profile and creates its first Administrator.
 _Avoid_: Onboarding, Install wizard
