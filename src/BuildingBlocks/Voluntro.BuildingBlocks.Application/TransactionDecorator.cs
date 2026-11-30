@@ -4,7 +4,7 @@ namespace Voluntro.BuildingBlocks.Application;
 
 /// <summary>
 /// Saves a command's changes only when it succeeds (ADR-0012). On a failed result, from the handler or from the save
-/// (a concurrency conflict), the changes are discarded, so a failure persists nothing even if the handler changed
+/// (a concurrency conflict or a broken unique constraint), the changes are discarded, so a failure persists nothing even if the handler changed
 /// tracked entities. An exception propagates untouched: the request ends with a 500 and the scope is thrown away.
 /// </summary>
 /// <remarks>Built by the module's command registrar; never registered or constructed by a module.</remarks>

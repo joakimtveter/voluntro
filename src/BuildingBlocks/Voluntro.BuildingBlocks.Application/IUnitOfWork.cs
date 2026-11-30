@@ -12,6 +12,8 @@ public interface IUnitOfWork
     /// Runs the handlers of the domain events raised so far (ADR-0013), then saves every tracked change in one database
     /// transaction. A handler's failure is returned and nothing is saved. A concurrent edit (a stale
     /// <see cref="AggregateRoot{TId}.Version"/>) is an expected failure: <see cref="CommonErrors.ConcurrencyConflict"/>.
+    /// So is a broken unique constraint (a concurrent insert of the same unique value):
+    /// <see cref="CommonErrors.AlreadyExists"/>. Any other database error is thrown.
     /// </summary>
     Task<Result> SaveChangesAsync(CancellationToken cancellationToken);
 

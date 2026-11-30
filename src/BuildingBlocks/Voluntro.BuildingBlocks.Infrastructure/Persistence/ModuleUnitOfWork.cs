@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Voluntro.BuildingBlocks.Application;
 using Voluntro.SharedKernel;
 
@@ -56,6 +57,20 @@ internal sealed class ModuleUnitOfWork<TContext>(
             }
 
             return CommonErrors.ConcurrencyConflict;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+        } unique)
+        {
+            // Someone saved the same unique value first: two requests raced past the handler's own check, or the
+            // handler has none (a bug). Only the constraint is logged, and the exception isn't passed on: its detail
+            // names the duplicate value, which may be personal data.
+            var logger = context.GetService<ILoggerFactory>().CreateLogger(context.GetType());
+            PersistenceLog.UniqueViolation(
+                logger, context.GetType().Name, unique.ConstraintName, unique.SchemaName, unique.TableName);
+
+            return CommonErrors.AlreadyExists;
         }
     }
 

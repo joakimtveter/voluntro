@@ -64,6 +64,10 @@ namespace Voluntro.Api.IntegrationTests.Sample.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_customers");
 
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_name");
+
                     b.ToTable("customers", "sample");
                 });
 
