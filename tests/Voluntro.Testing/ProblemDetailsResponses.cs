@@ -34,16 +34,29 @@ public static class ProblemDetailsResponses
         Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
 
         var body = await response.ReadJsonAsync(cancellationToken);
-        Assert.Equal((int)status, body.RootElement.GetProperty("status").GetInt32());
-        return body;
+        try
+        {
+            Assert.True(body.RootElement.TryGetProperty("status", out var member), "The problem has no status member.");
+            Assert.Equal((int)status, member.GetInt32());
+            return body;
+        }
+        catch
+        {
+            // The caller never gets the document when a check fails, so it can't dispose it.
+            body.Dispose();
+            throw;
+        }
     }
 
-    /// <summary>The problem's <c>code</c>, the module's error code (e.g. <c>sample.order.not_found</c>).</summary>
+    /// <summary>
+    /// The problem's <c>code</c>, the module's error code (e.g. <c>sample.order.not_found</c>), or <see langword="null"/>
+    /// when it has none, so <c>Assert.Equal("x.y", body.Code())</c> fails as "expected x.y, actual null".
+    /// </summary>
     public static string? Code(this JsonDocument problem)
     {
         ArgumentNullException.ThrowIfNull(problem);
 
-        return problem.RootElement.GetProperty("code").GetString();
+        return problem.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
     }
 
     /// <summary>
