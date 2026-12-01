@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Voluntro.Api.Options;
 using Voluntro.BuildingBlocks.Infrastructure;
 using Voluntro.BuildingBlocks.Infrastructure.Outbox;
+using Voluntro.Composition;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,8 +30,8 @@ builder.Services.AddApiParameterConventions();
 // Every error response is an RFC 9457 ProblemDetails with the request's traceId.
 builder.Services.AddApiProblemDetails();
 
-// Every module is listed here explicitly. Platform, Identity, ... are added as they are built.
-builder.AddModules();
+// The modules come from the one list both hosts share, so the MigrationService creates the tables of exactly these.
+builder.AddModules(ModuleList.All);
 
 // Delivers every module's outbox in the background. The API only: the MigrationService registers the same modules but
 // must never deliver anything.

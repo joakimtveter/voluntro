@@ -50,7 +50,7 @@ public sealed class LayeringTests
         if (unclassified.Count > 0)
         {
             Assert.Fail(
-                "Not SharedKernel, Voluntro.BuildingBlocks.{Layer} or Voluntro.{Module}.{Layer}:"
+                "Not SharedKernel, Voluntro.BuildingBlocks.{Layer}, Voluntro.{Module}.{Layer} or a Host project:"
                 + Environment.NewLine
                 + string.Join(Environment.NewLine, unclassified));
         }

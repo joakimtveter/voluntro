@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Voluntro.BuildingBlocks.Application;
 
 namespace Voluntro.BuildingBlocks.Infrastructure;
 

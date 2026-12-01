@@ -1,7 +1,16 @@
+using Microsoft.Extensions.Configuration;
+using Voluntro.AppHost;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
-var postgres = builder.AddPostgres("postgres")
-    .WithDataVolume();
+var postgres = builder.AddPostgres("postgres");
+
+// The dev database survives restarts in a volume. The smoke test passes --Voluntro:UseDataVolume=false, so a test run
+// (on a feature branch, say) gets a throwaway database and never migrates the dev one.
+if (builder.Configuration.GetValue(AppHostSettings.UseDataVolume, defaultValue: true))
+{
+    postgres.WithDataVolume();
+}
 
 var database = postgres.AddDatabase("voluntro");
 

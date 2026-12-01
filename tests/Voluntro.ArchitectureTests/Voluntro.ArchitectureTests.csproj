@@ -18,5 +18,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\**\*.csproj" />
     <ProjectReference Include="..\..\src\Modules\**\*.csproj" />
+    <ProjectReference Include="..\..\src\Host\Voluntro.Composition\Voluntro.Composition.csproj" />
   </ItemGroup>
 </Project>

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Voluntro.Api.IntegrationTests.Sample;
+using Voluntro.BuildingBlocks.Application;
 using Voluntro.BuildingBlocks.Infrastructure;
 
 namespace Voluntro.Api.IntegrationTests;

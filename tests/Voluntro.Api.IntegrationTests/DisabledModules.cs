@@ -1,4 +1,4 @@
-using Voluntro.BuildingBlocks.Infrastructure;
+using Voluntro.BuildingBlocks.Application;
 
 namespace Voluntro.Api.IntegrationTests;
 

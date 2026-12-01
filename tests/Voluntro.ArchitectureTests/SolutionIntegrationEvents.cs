@@ -19,16 +19,13 @@ public static class SolutionIntegrationEvents
         SolutionAssemblies.Graph.Keys.Select(Load).SelectMany(Declared).ToList();
 
     /// <summary>Module name → <c>IModule.Key</c>, from each module's Infrastructure assembly.</summary>
+    /// <remarks>Only modules with a parameterless constructor: the key is read from an instance.</remarks>
     public static IReadOnlyDictionary<string, string> ModuleKeys =>
-        SolutionAssemblies.Graph.Keys
-            .Select(name => (Name: name, Kind: AssemblyClassifier.Classify(name)))
-            .Where(assembly => assembly.Kind is ModuleAssembly { Layer: Layer.Infrastructure })
-            .SelectMany(assembly => Load(assembly.Name).GetTypes()
-                .Where(type => type is { IsAbstract: false, IsGenericTypeDefinition: false }
-                    && typeof(IModule).IsAssignableFrom(type)
-                    && type.GetConstructor(Type.EmptyTypes) is not null)
-                .Select(type => (((ModuleAssembly)assembly.Kind).Module, Key: ((IModule)Activator.CreateInstance(type)!).Key)))
-            .ToDictionary(module => module.Module, module => module.Key);
+        SolutionModules.DeclaredTypes
+            .Where(type => type.GetConstructor(Type.EmptyTypes) is not null)
+            .ToDictionary(
+                type => ((ModuleAssembly)AssemblyClassifier.Classify(type.Assembly.GetName().Name!)).Module,
+                type => ((IModule)Activator.CreateInstance(type)!).Key);
 
     /// <summary>The integration events declared in one assembly, with the names they declare.</summary>
     public static IEnumerable<DeclaredEvent> Declared(Assembly assembly)

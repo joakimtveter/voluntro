@@ -10,10 +10,15 @@ public static class AssemblyClassifier
     private const string SharedKernel = "SharedKernel";
     private const string BuildingBlocks = "BuildingBlocks";
 
+    // The Host projects (src/Host). Only Voluntro.Composition is scanned today (for ModuleList.All); the rules don't
+    // apply to hosts, which may reference anything.
+    private static readonly HashSet<string> _hosts =
+        ["Api", "AppHost", "ServiceDefaults", "MigrationService", "Composition"];
+
     // Names that belong to other parts of the solution. They match the module-name shape,
     // so without this list "Voluntro.Providers.Infrastructure" would classify as a module.
     private static readonly HashSet<string> _reservedOwners =
-        [SharedKernel, BuildingBlocks, "Providers", "Api", "AppHost", "ServiceDefaults"];
+        [SharedKernel, BuildingBlocks, "Providers", .. _hosts];
 
     public static AssemblyKind Classify(string assemblyName)
     {
@@ -24,6 +29,11 @@ public static class AssemblyClassifier
         if (segments is [Root, SharedKernel])
         {
             return new SharedKernelAssembly();
+        }
+
+        if (segments is [Root, var host] && _hosts.Contains(host))
+        {
+            return new HostAssembly(host);
         }
 
         if (segments is not [Root, var owner, var layerName] || ParseLayer(layerName) is not { } layer)
