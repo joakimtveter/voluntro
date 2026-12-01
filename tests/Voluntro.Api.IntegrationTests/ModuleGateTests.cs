@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Voluntro.Api.IntegrationTests.Sample;
@@ -12,10 +11,8 @@ namespace Voluntro.Api.IntegrationTests;
 /// A disabled module's endpoints answer 404, exactly like a route that doesn't exist, before anything else
 /// (model binding, the action, later authentication) gets to look at the request.
 /// </summary>
-public sealed class ModuleGateTests(VoluntroApiFactory factory) : IClassFixture<VoluntroApiFactory>
+public sealed class ModuleGateTests(SampleApiFactory factory) : IClassFixture<SampleApiFactory>
 {
-    private const string ProblemJson = "application/problem+json";
-
     private static string KnownItemUrl => $"/api/sample/items/{SampleItems.First.Id}";
 
     [Fact]
@@ -38,13 +35,9 @@ public sealed class ModuleGateTests(VoluntroApiFactory factory) : IClassFixture<
 
         using var response = await client.GetAsync("/api/does-not-exist", ct);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
-
-        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))!.AsObject();
-        Assert.Equal(404, (int)body["status"]!);
-        Assert.NotNull(body["traceId"]);
-        Assert.False(body.ContainsKey("code"), "A framework-produced 404 has no error code.");
+        using var body = await response.ReadProblemAsync(HttpStatusCode.NotFound, ct);
+        Assert.Matches("^[0-9a-f]{32}$", body.RootElement.GetProperty("traceId").GetString());
+        Assert.False(body.RootElement.TryGetProperty("code", out _), "A framework-produced 404 has no error code.");
     }
 
     [Fact]
@@ -59,9 +52,7 @@ public sealed class ModuleGateTests(VoluntroApiFactory factory) : IClassFixture<
 
         Assert.Equal(unknown.StatusCode, gated.StatusCode);
         Assert.Equal(unknown.Content.Headers.ContentType?.MediaType, gated.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(
-            WithoutTraceId(await unknown.Content.ReadAsStringAsync(ct)),
-            WithoutTraceId(await gated.Content.ReadAsStringAsync(ct)));
+        Assert.Equal(await unknown.ReadBodyWithoutTraceIdAsync(ct), await gated.ReadBodyWithoutTraceIdAsync(ct));
     }
 
     [Fact]
@@ -119,20 +110,10 @@ public sealed class ModuleGateTests(VoluntroApiFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.NotFound, gated.StatusCode);
         Assert.Empty(gated.Content.Headers.Allow);
         Assert.Equal(unknown.Content.Headers.ContentType?.MediaType, gated.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(
-            WithoutTraceId(await unknown.Content.ReadAsStringAsync(ct)),
-            WithoutTraceId(await gated.Content.ReadAsStringAsync(ct)));
+        Assert.Equal(await unknown.ReadBodyWithoutTraceIdAsync(ct), await gated.ReadBodyWithoutTraceIdAsync(ct));
     }
 
     private WebApplicationFactory<Program> WithSampleModuleDisabled() =>
         factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.AddSingleton<IModuleActivation>(new DisabledModules(new SampleModule().Key))));
-
-    /// <summary>The trace ID differs per request by design; everything else in the body must match.</summary>
-    private static string WithoutTraceId(string json)
-    {
-        var body = JsonNode.Parse(json)!.AsObject();
-        body.Remove("traceId");
-        return body.ToJsonString();
-    }
 }

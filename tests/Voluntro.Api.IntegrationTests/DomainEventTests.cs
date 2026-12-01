@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Voluntro.Api.IntegrationTests.Database;
@@ -14,7 +13,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// the event (ADR-0013). Placing a sample order raises <see cref="SampleOrderPlaced"/>, whose handler counts it on the
 /// order's customer.
 /// </summary>
-public sealed class DomainEventTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class DomainEventTests(SampleDatabase database) : DatabaseTests(database)
 {
     [Fact]
     public async Task A_handlers_change_is_saved_with_the_change_that_raised_the_event()
@@ -50,9 +49,8 @@ public sealed class DomainEventTests(PostgresDatabase database) : DatabaseTests(
 
         using var response = await client.PostAsync($"/api/sample/orders/{order.Id}/place", content: null, ct);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        Assert.Equal("sample.customer.not_found", body.RootElement.GetProperty("code").GetString());
+        using var body = await response.ReadProblemAsync(HttpStatusCode.NotFound, ct);
+        Assert.Equal("sample.customer.not_found", body.Code());
         Assert.Equal(SampleOrderStatus.Draft, (await ReadOrderAsync(order.Id)).Status);
     }
 

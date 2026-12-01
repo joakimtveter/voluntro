@@ -25,8 +25,11 @@ namespace Voluntro.Api.IntegrationTests;
 /// placed, and the inbound module (B) consumes it with two handlers: one records the order, the other fails on demand
 /// (ADR-0005, ADR-0014). Tests deliver by calling the sample module's processor; nothing runs in the background.
 /// </summary>
-public sealed class OutboxDeliveryTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class OutboxDeliveryTests(SampleDatabase database) : DatabaseTests(database)
 {
+    // Only the outbox's own logs, so a test can count its warnings without anyone else's.
+    private static readonly string OutboxCategories = typeof(OutboxProcessor<>).Namespace!;
+
     private static readonly string Recorder = typeof(RecordReceivedOrderHandler).FullName!;
     private static readonly string Refuser = typeof(RefuseFlaggedOrderHandler).FullName!;
 
@@ -199,7 +202,7 @@ public sealed class OutboxDeliveryTests(PostgresDatabase database) : DatabaseTes
     public async Task A_consumer_that_keeps_failing_leaves_the_message_failed_after_the_configured_attempts_and_logged()
     {
         var clock = NewClock();
-        var logs = new LogCapture();
+        var logs = new LogCapture(OutboxCategories);
         using var api = WithClock(Api, clock, builder =>
         {
             builder.UseSetting("Outbox:MaxAttempts", "3");
@@ -235,7 +238,7 @@ public sealed class OutboxDeliveryTests(PostgresDatabase database) : DatabaseTes
     [Fact]
     public async Task An_exception_from_a_consumer_is_a_failed_attempt_and_is_logged_with_it()
     {
-        var logs = new LogCapture();
+        var logs = new LogCapture(OutboxCategories);
         using var api = Api.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<ILoggerProvider>(logs)));
         await PlaceOrderAsync(api, InboundFlags.Throw);
@@ -405,38 +408,5 @@ public sealed class OutboxDeliveryTests(PostgresDatabase database) : DatabaseTes
     private sealed class FixedUser(Guid userId) : ICurrentUser
     {
         public Guid UserId => userId;
-    }
-
-    private sealed record LogEntry(LogLevel Level, string Message, Exception? Exception);
-
-    /// <summary>Captures what the outbox logs; other categories are ignored.</summary>
-    private sealed class LogCapture : ILoggerProvider
-    {
-        public ConcurrentQueue<LogEntry> Entries { get; } = new();
-
-        public ILogger CreateLogger(string categoryName) =>
-            categoryName.StartsWith(typeof(OutboxProcessor<>).Namespace!, StringComparison.Ordinal)
-                ? new Logger(Entries)
-                : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
-
-        public void Dispose()
-        {
-        }
-
-        private sealed class Logger(ConcurrentQueue<LogEntry> entries) : ILogger
-        {
-            public IDisposable? BeginScope<TState>(TState state)
-                where TState : notnull => null;
-
-            public bool IsEnabled(LogLevel logLevel) => true;
-
-            public void Log<TState>(
-                LogLevel logLevel,
-                EventId eventId,
-                TState state,
-                Exception? exception,
-                Func<TState, Exception?, string> formatter) =>
-                entries.Enqueue(new LogEntry(logLevel, formatter(state, exception), exception));
-        }
     }
 }

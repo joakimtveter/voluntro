@@ -10,7 +10,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// Tests don't leak data into each other. Both tests save one order and expect to find exactly one:
 /// whichever runs second fails unless the database is emptied in between.
 /// </summary>
-public sealed class DatabaseResetTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class DatabaseResetTests(SampleDatabase database) : DatabaseTests(database)
 {
     [Fact]
     public Task A_test_does_not_see_rows_from_earlier_tests() => SaveOneOrderAndExpectOnlyIt();

@@ -4,7 +4,7 @@ using Voluntro.Api.IntegrationTests.Sample;
 namespace Voluntro.Api.IntegrationTests;
 
 /// <summary>JSON responses use camelCase names, enums as camelCase strings, and omit null properties.</summary>
-public sealed class JsonConventionsTests(VoluntroApiFactory factory) : IClassFixture<VoluntroApiFactory>
+public sealed class JsonConventionsTests(SampleApiFactory factory) : IClassFixture<SampleApiFactory>
 {
     [Fact]
     public async Task Property_names_are_camelCase()
@@ -42,6 +42,6 @@ public sealed class JsonConventionsTests(VoluntroApiFactory factory) : IClassFix
         using var response = await client.GetAsync($"/api/sample/items/{id}", ct);
 
         response.EnsureSuccessStatusCode();
-        return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return await response.ReadJsonAsync(ct);
     }
 }

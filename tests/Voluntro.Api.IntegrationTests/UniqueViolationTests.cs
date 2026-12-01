@@ -14,7 +14,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// <see cref="CreateSampleCustomer"/> doesn't check for a duplicate name first, so the index on <c>customers.name</c>
 /// is what catches it, as it would when two requests race past a real handler's check.
 /// </summary>
-public sealed class UniqueViolationTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class UniqueViolationTests(SampleDatabase database) : DatabaseTests(database)
 {
     private const string Name = "Kari Nordmann";
 

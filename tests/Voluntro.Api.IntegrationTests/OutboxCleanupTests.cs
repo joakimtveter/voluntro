@@ -18,7 +18,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// period (7 days) ago, and inbox records that old, are deleted in every module's schema; pending messages and their
 /// inbox records never are.
 /// </summary>
-public sealed class OutboxCleanupTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class OutboxCleanupTests(SampleDatabase database) : DatabaseTests(database)
 {
     private static readonly TimeSpan Retention = TimeSpan.FromDays(7);
 

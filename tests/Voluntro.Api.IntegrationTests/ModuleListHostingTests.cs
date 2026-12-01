@@ -13,7 +13,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// </summary>
 public sealed class ModuleListHostingTests
 {
-    // Program.cs itself, not VoluntroApiFactory, which adds the test modules.
+    // Program.cs itself, not SampleApiFactory, which adds the test modules.
     [Fact]
     public void The_api_registers_exactly_the_modules_in_ModuleList_All()
     {

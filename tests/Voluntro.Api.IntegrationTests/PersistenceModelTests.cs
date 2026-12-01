@@ -12,7 +12,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// The conventions from <c>ModuleDbContext</c>, checked on the sample module's model. The context is resolved from
 /// the API's own services, as a request would get it; building the model doesn't connect, so no database is needed.
 /// </summary>
-public sealed class PersistenceModelTests(VoluntroApiFactory factory) : IClassFixture<VoluntroApiFactory>
+public sealed class PersistenceModelTests(SampleApiFactory factory) : IClassFixture<SampleApiFactory>
 {
     [Fact]
     public void The_module_tables_live_in_the_module_schema()

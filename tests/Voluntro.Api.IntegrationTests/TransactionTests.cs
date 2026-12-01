@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Voluntro.Api.IntegrationTests.Database;
@@ -13,7 +12,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// <summary>
 /// The transaction decorator against a real Postgres: a command's changes are saved only when it succeeds (ADR-0012).
 /// </summary>
-public sealed class TransactionTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class TransactionTests(SampleDatabase database) : DatabaseTests(database)
 {
     [Fact]
     public async Task A_successful_command_is_saved()
@@ -42,9 +41,8 @@ public sealed class TransactionTests(PostgresDatabase database) : DatabaseTests(
 
         using var response = await client.PostAsync($"/api/sample/orders/{order.Id}/place", content: null, ct);
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        Assert.Equal("sample.order.empty", body.RootElement.GetProperty("code").GetString());
+        using var body = await response.ReadProblemAsync(HttpStatusCode.Conflict, ct);
+        Assert.Equal("sample.order.empty", body.Code());
         Assert.Equal(SampleOrderStatus.Draft, await ReadStatusAsync(order.Id));
     }
 
