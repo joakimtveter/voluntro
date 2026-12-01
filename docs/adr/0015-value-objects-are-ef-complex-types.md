@@ -11,7 +11,7 @@ We chose this over owned types because owned types are entities in disguise. The
 
 ## Consequences
 
-- A value object's properties become columns prefixed with the property name (`address_street`, `address_postal_code`), through `EFCore.NamingConventions`.
+- A value object's properties become columns prefixed with the property name (`address_street`, `address_postal_code`), through `EFCore.NamingConventions`. A single-value value object (`OrganizationNumber`, `Email`) gets an explicit column name (`organization_number`), not EF's `organization_number_value`. It stays a complex type rather than a value converter: EF loads it without calling `Create`, and its value can be queried.
 - An optional value object maps to nullable columns. Its invariants ("postal code and city together") live in the value object's factory, not in the database.
 - Replacing a value object replaces all its columns. Value objects are immutable, so there is no partial update to track.
 - Complex types can't be queried by identity or referenced from another table. Anything that needs either is an entity.

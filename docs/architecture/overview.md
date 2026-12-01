@@ -1,6 +1,6 @@
 # Voluntro — Architecture Overview
 
-**Status:** agreed architecture (overview 2026-11-06, core platform grilled 2026-11-06, module system & API conventions grilled 2026-11-12, module persistence grilled 2026-11-13, command pipeline grilled 2026-11-13, domain events & outbox grilled 2026-11-17, Platform module grilled 2026-11-30).
+**Status:** agreed architecture (overview 2026-11-06, core platform grilled 2026-11-06, module system & API conventions grilled 2026-11-12, module persistence grilled 2026-11-13, command pipeline grilled 2026-11-13, domain events & outbox grilled 2026-11-17, Platform module grilled 2026-11-30, Organization grilled 2026-12-01).
 Each module and milestone gets its own planning session; decisions are recorded here,
 in [ADRs](../adr/) and in the [glossary](../../GLOSSARY.md).
 
@@ -156,6 +156,7 @@ Allowed Voluntro references for module X (Y = any other module; ✅ allowed, ❌
   - MVC's implicit `[Required]` on non-nullable reference types is off (`SuppressImplicitRequiredAttributeForNonNullableReferenceTypes`), so a missing property reaches the validator as null and is reported as `required`. Validators check non-nullable strings for null. Because nothing else would, the registrar's `Add` refuses a command with a non-nullable reference property; it needs `AddValidated`. Query parameters that may be left out are declared nullable (`string? Search`).
   - Update validators add `errors.RequireVersion(instance.Version)` (BB.Application): a missing `version` binds as 0, which `xmin` never is, so it is a 400 `version: [required]`, not a 409. The registrar's `Add` therefore also refuses a command with a `uint Version` property; whether the validator calls `RequireVersion` is not checked.
   - A non-empty list becomes a `ValidationError`; the handler never runs.
+  - **Whitespace** in free-text fields, in every module: a whitespace-only value counts as missing (`required` if the field is required, `null` if optional), the domain trims what it stores, and length limits apply after trimming.
 - **Transactions**: `TransactionDecorator` saves through `IUnitOfWork { Task<Result> SaveChangesAsync(ct); void DiscardChanges(); }`, implemented by `ModuleUnitOfWork<TContext>` (BB.Infrastructure) over the module's context ([ADR-0012](../adr/0012-command-pipeline-one-save-per-command.md), [ADR-0013](../adr/0013-domain-events-dispatched-by-the-unit-of-work.md)). It dispatches domain events (see Events), then makes one `SaveChangesAsync` with no explicit transaction; the audit interceptor runs inside that save, and also stamps new outbox rows' `occurred_at`.
   - Success → save. Failed result → `DiscardChanges` (`ChangeTracker.Clear()`), so nothing later in the scope can save half-changed entities. Exception → propagates.
   - A concurrency clash during the save → discard and return `CommonErrors.ConcurrencyConflict`. BB.Application has no EF reference, so `ModuleUnitOfWork.SaveChangesAsync` turns `DbUpdateConcurrencyException` into that failed `Result`. It logs the clash at Information with the rows it hit (type and ID only): a bug that updates a missing row fails the same way as a real conflict.
@@ -309,14 +310,39 @@ Built in M1.2 without Setup, which needs Users and therefore Identity; Setup is 
 
 **Organization**
 
-- One aggregate with an ordinary `OrganizationId`. A second row is impossible: a constant column with a unique index (a shadow property; the domain doesn't see it). There is no row until Setup creates it, and `GET /api/platform/organization` answers 404 `platform.organization.not_found` until then, which the frontend reads as "not set up".
-- **Organization profile**: name (required, ≤ 200), short name (≤ 50), organisasjonsnummer (`OrganizationNumber`: 9 digits with the mod-11 check digit), contact email (`Email`: one `@`, no whitespace; the shape Identity reuses), phone (as entered: digits, spaces, `+`, `-`, `()`, ≤ 30; no normalization), website (absolute `http`/`https` URI), address (street ≤ 200, 4-digit postal code, city ≤ 100; all optional, postal code and city together). All but the name are optional.
-- **Localization**: default locale, enabled locales, time zone. The supported locales are a fixed list in Platform.Domain (`nb`, `en`; `uk` later); enabled locales are a non-empty subset (`text[]`) containing the default. The time zone is an IANA ID checked with `TimeZoneInfo.TryFindSystemTimeZoneById`, so the Docker image needs tzdata/ICU (M1.7).
-- **Norway only for now**: country `NO` and currency `NOK` are stored, set at creation and changed by no command (changing currency once Payments exists would corrupt amounts). The validation rules above are Norwegian. Other countries are a later decision.
-- Value objects (`Address`, contact details, `OrganizationNumber`, `Email`) are complex types ([ADR-0015](../adr/0015-value-objects-are-ef-complex-types.md)), checked in their `Create` factories; validators check request shape and lengths.
-- **Commands**: `CreateOrganization` (name, short name?, default locale; time zone `Europe/Oslo`, enabled locales `[nb, en]`, `NO`/`NOK` by default) has no endpoint of its own: Setup calls it. A second create → 409 `platform.organization.already_exists`. Two updates on the same aggregate, each with `version`: `PUT /api/platform/organization/profile` and `PUT /api/platform/organization/localization` (204), one per settings page, so saving one can't overwrite the other. `GET /api/platform/organization` returns everything plus `version`.
+- One aggregate with an ordinary `OrganizationId`. A second row is impossible: a shadow `int` column `singleton` (the domain doesn't see it) with `HasDefaultValue(1)`, a unique index and a check constraint `singleton = 1`, so a raw insert with another value fails too. Not a `bool` defaulting to `true`: EF can't tell an unset `false` from a real one. There is no row until Setup creates it, and `GET /api/platform/organization` answers 404 `platform.organization.not_found` until then, which the frontend reads as "not set up".
+- **Organization profile**: flat properties on the aggregate (no profile value object: its fields have no rule spanning them). All but the name are optional.
+  - `Name` (required, ≤ 200) and `ShortName?` (≤ 50).
+  - `OrganizationNumber?`: spaces removed (nothing else), then 9 digits with the mod-11 check digit; stored as the 9 digits, formatted by the frontend.
+  - `ContactDetails`: never null (`ContactDetails.None`), holding `Email?` (one `@`, no whitespace; the shape Identity reuses) and `Phone?` (as entered: digits, spaces, `+`, `-`, `()`, ≤ 30; no normalization). The website is not a contact detail.
+  - `Website?`: an absolute `http`/`https` URI, stored as entered (a `System.Uri` would normalize it).
+  - `Address?`: `CareOf?` (≤ 100), `Street?` (≤ 200), `PostalCode` (4 digits) and `City` (≤ 100). No address is `null`; an Address always has postal code and city, so a street alone is invalid. The c/o line usually names a person: no part of an Address appears in a `Detail` or a log.
+- **Localization**: a `Localization` value object (`DefaultLocale`, `EnabledLocales`, `TimeZone`), so its rules have one home in `Localization.Create`.
+  - The supported locales are `enum Locale { Nb = 1, En = 2 }` in Platform.Domain (`Uk` later). Starting at 1 keeps `default(Locale)` from being a locale; undefined values are rejected. `locale.ToCode()` (a switch with no default branch) is the one place that gives the string form (`"nb"`); a test pins it to the API's JSON. Commands take `Locale?`, so a missing value is `required`, not a silent `Nb`.
+  - Enabled locales (`text[]`) are non-empty, contain the default and have no duplicates (rejected, not removed). They are stored in enum order, and `Localization` compares them by content (record equality would compare the list by reference).
+  - The time zone is a string, an exact, case-sensitive IANA ID: Windows IDs and other casings are rejected, not normalized. The check is `TryFindSystemTimeZoneById(id, out var tz) && tz.HasIanaId && tz.Id == id` (ordinal): the lookup ignores case on macOS and Linux alike but returns the canonical casing in `tz.Id`, and a Windows ID has `HasIanaId` false. IANA's backward-compatible links (`Europe/Kiev`) pass; browsers' `Intl` lists may still offer them. The Docker image needs tzdata/ICU (M1.7).
+- **Norway only for now**: `Country` `"NO"` (ISO 3166-1 alpha-2) and `Currency` `"NOK"` (ISO 4217) are plain strings, set by `Organization.Create` and changed by nothing (changing currency once Payments exists would corrupt amounts). The validation rules above are Norwegian. Other countries are a later decision.
+- **Mapping**: value objects are complex types ([ADR-0015](../adr/0015-value-objects-are-ef-complex-types.md)). Single-value ones get explicit column names (`organization_number`, `contact_email`, `contact_phone`, `website`) instead of EF's `…_value`. What the EF 11 spike (2026-12-01) showed:
+  - A nullable property (`Address?`) is an optional complex type with no configuration; with at least one required part it loads back as `null`, and setting it to `null` clears its columns.
+  - A complex type holding complex types (`ContactDetails`) needs a private parameterless constructor: EF binds constructor parameters only to scalar properties.
+  - The enum-as-text convention doesn't reach a primitive collection's elements: without `PrimitiveCollection(l => l.EnabledLocales).ElementType(e => e.HasConversion<string>())` the column is `integer[]`.
+  - Replacing a value object with an equal one (a new list with the same locales) is not a change; a different one writes the row and changes `Version`.
+  - The singleton holds: a second row through EF fails with `23505` on `ix_organization_singleton`, a raw `singleton = 2` with `23514` on `ck_organization_singleton`.
+- **Rules**: the domain guards everything it stores. `Organization.Create` and the value objects' `Create` return a failed `Result` with module codes, and the limits are public constants in Domain (`Organization.NameMaxLength`). Validators use the same constants for `required` and `too_long` and call the value objects' factories, mapping any failure to `invalid_format` on that field, so a valid request never fails in the domain.
+- **Layout**: one file per use case (command, validator, handler), in a folder per aggregate (`Organizations/CreateOrganization.cs`); `IPlatformDbContext` at the Application root. Handlers and validators are `public sealed`, because `PlatformModule` registers them.
+- **Commands**: `CreateOrganization(Name, ShortName?, Locale? DefaultLocale)` → `OrganizationId` has no endpoint of its own: Setup calls it. `Organization.Create` sets the time zone `Europe/Oslo`, enables every supported locale (so the default is always among them) and `NO`/`NOK`. The handler checks first and returns 409 `platform.organization.already_exists`; two creates racing get `common.already_exists` from the index. Two updates on the same aggregate, each with `version`: `PUT /api/platform/organization/profile` and `PUT /api/platform/organization/localization` (204), one per settings page, so saving one can't overwrite the other. Their bodies are the GET's `profile` and `localization` objects plus `version`.
+- **`GET /api/platform/organization`**: an `AsNoTracking` projection into `OrganizationDto`, which uses the `Locale` enum so the OpenAPI document lists its values:
+
+  ```json
+  { "id": "…",
+    "profile": { "name": "…", "shortName": "…", "organizationNumber": "…",
+                 "contactDetails": { "email": "…", "phone": "…" }, "website": "…",
+                 "address": { "careOf": "…", "street": "…", "postalCode": "0150", "city": "Oslo" } },
+    "localization": { "defaultLocale": "nb", "enabledLocales": ["nb", "en"], "timeZone": "Europe/Oslo" },
+    "country": "NO", "currency": "NOK", "version": 123 }
+  ```
 - **Logo**: deferred to M1.5, together with `IFileStorage` (PNG, JPEG or WebP only, never SVG; ≤ 1 MB; served anonymously).
-- **Contracts**: `IOrganizationSettings.GetAsync(ct)` → `OrganizationSettingsDto(Name, ShortName?, DefaultLocale, EnabledLocales, TimeZone)`, or NotFound before Setup. Used by Communication (sender name, default locale) and Identity (locale fallback). A plain read with no cache. Contact details and address are added when a consumer needs them.
+- **Contracts**: `IOrganizationSettings.GetAsync(ct)` → `OrganizationSettingsDto(Name, ShortName?, DefaultLocale, EnabledLocales, TimeZone)`, or NotFound before Setup. Used by Communication (sender name, default locale) and Identity (locale fallback). A plain read with no cache: its own projection in Infrastructure, not shared with the GET (one is a promise to other modules, the other belongs to the frontend). Locales are strings from `ToCode()`. Contact details, address, country and currency are added when a consumer needs them.
 - No domain or integration events in M1.2; each is added with its first consumer.
 
 **ModuleActivation**
@@ -415,6 +441,7 @@ web/src/
 
 ## Open questions
 
+- Where `Locale` lives once Identity (`PreferredLocale`) and Communication (templates per locale) need it: neither can reference Platform.Domain, and Platform.Domain can't reference its own Contracts, so most likely SharedKernel (M1.3)
 - NodaTime for Calendar recurrence
 - Which SMS and payment vendors to support first
 - Scope of the full change log for sensitive modules (Membership, Check-in)

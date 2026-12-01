@@ -21,8 +21,16 @@ Whether an Optional module is switched on for the Organization. A Disabled modul
 _Avoid_: Active/Inactive, On/Off, Installed
 
 **Organization profile**:
-The Organization's descriptive details: name, short name, organisasjonsnummer, contact details, address and website.
+The Organization's descriptive details: name, short name, Organization number, contact details (email and phone), website and address.
 _Avoid_: Tenant settings, Church info
+
+**Organization number**:
+The Organization's 9-digit number in Brønnøysundregistrene (organisasjonsnummer).
+_Avoid_: Org.nr, VAT number, Company ID
+
+**Enabled locale**:
+A language the Organization offers: Users can choose it for Voluntro and receive emails in it. The Default locale is always one of them.
+_Avoid_: Active language, Available language
 
 **Default locale**:
 The language Voluntro falls back to for the Organization when nothing more specific is known about the reader, such as a User's own preferred locale.
