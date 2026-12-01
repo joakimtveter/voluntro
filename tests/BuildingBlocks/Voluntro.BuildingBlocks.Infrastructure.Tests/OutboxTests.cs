@@ -138,7 +138,7 @@ public sealed class OutboxTests
             outbox.GetProperties().Select(ColumnName).Order());
 
         var index = Assert.Single(outbox.GetIndexes());
-        Assert.Equal(["next_attempt_at"], index.Properties.Select(ColumnName));
+        Assert.Equal(["next_attempt_at"], index.Properties.Cast<IReadOnlyProperty>().Select(ColumnName));
         Assert.Equal("processed_at IS NULL AND failed_at IS NULL", index.GetFilter());
     }
 
