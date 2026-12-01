@@ -11,10 +11,8 @@ namespace Voluntro.Api.IntegrationTests;
 /// Failures become RFC 9457 ProblemDetails: expected ones (a failed Result) with the module's error code,
 /// unexpected ones (exceptions) as a generic 500 that reveals nothing.
 /// </summary>
-public sealed partial class ProblemDetailsTests(VoluntroApiFactory factory) : IClassFixture<VoluntroApiFactory>
+public sealed partial class ProblemDetailsTests(SampleApiFactory factory) : IClassFixture<SampleApiFactory>
 {
-    private const string ProblemJson = "application/problem+json";
-
     private static readonly Guid MissingItemId = Guid.Parse("01930000-0000-7000-8000-0000000000ff");
 
     /// <summary>The agreed mapping. A new ErrorType without an entry here fails <see cref="Every_error_type_has_an_expected_status"/>.</summary>
@@ -50,12 +48,8 @@ public sealed partial class ProblemDetailsTests(VoluntroApiFactory factory) : IC
 
         using var response = await client.GetAsync($"/api/sample/items/{MissingItemId}", ct);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
-
-        using var body = await ReadJsonAsync(response, ct);
-        Assert.Equal(404, body.RootElement.GetProperty("status").GetInt32());
-        Assert.Equal("sample.item.not_found", body.RootElement.GetProperty("code").GetString());
+        using var body = await response.ReadProblemAsync(HttpStatusCode.NotFound, ct);
+        Assert.Equal("sample.item.not_found", body.Code());
         Assert.Contains(MissingItemId.ToString(), body.RootElement.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
@@ -67,7 +61,7 @@ public sealed partial class ProblemDetailsTests(VoluntroApiFactory factory) : IC
 
         using var response = await client.GetAsync($"/api/sample/items/{MissingItemId}", ct);
 
-        using var body = await ReadJsonAsync(response, ct);
+        using var body = await response.ReadJsonAsync(ct);
         var traceId = body.RootElement.GetProperty("traceId").GetString();
         Assert.Matches(BareTraceId(), traceId);
         Assert.Equal(traceId, Assert.Single(response.Headers.GetValues("X-Trace-Id")));
@@ -82,12 +76,8 @@ public sealed partial class ProblemDetailsTests(VoluntroApiFactory factory) : IC
 
         using var response = await client.GetAsync($"/api/sample/errors/{type}", ct);
 
-        Assert.Equal(expected, response.StatusCode);
-        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
-
-        using var body = await ReadJsonAsync(response, ct);
-        Assert.Equal((int)expected, body.RootElement.GetProperty("status").GetInt32());
-        Assert.Equal(SampleDiagnosticsController.RequestedErrorCode, body.RootElement.GetProperty("code").GetString());
+        using var body = await response.ReadProblemAsync(expected, ct);
+        Assert.Equal(SampleDiagnosticsController.RequestedErrorCode, body.Code());
     }
 
     [Fact]
@@ -103,7 +93,7 @@ public sealed partial class ProblemDetailsTests(VoluntroApiFactory factory) : IC
         using var response = await client.GetAsync("/api/sample/boom", ct);
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(ProblemDetailsResponses.ProblemJson, response.Content.Headers.ContentType?.MediaType);
 
         var raw = await response.Content.ReadAsStringAsync(ct);
         Assert.DoesNotContain(SampleDiagnosticsController.SecretExceptionMessage, raw, StringComparison.Ordinal);
@@ -131,7 +121,7 @@ public sealed partial class ProblemDetailsTests(VoluntroApiFactory factory) : IC
 
         // The API has one error format. A client that doesn't ask for JSON still gets it, not a text/plain line.
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(ProblemDetailsResponses.ProblemJson, response.Content.Headers.ContentType?.MediaType);
 
         var body = JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))!.AsObject();
         var traceId = (string?)body["traceId"];
@@ -155,16 +145,9 @@ public sealed partial class ProblemDetailsTests(VoluntroApiFactory factory) : IC
         request.Headers.Accept.ParseAdd("text/html");
         using var response = await client.SendAsync(request, ct);
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
-        Assert.Equal(ProblemJson, response.Content.Headers.ContentType?.MediaType);
-
-        using var body = await ReadJsonAsync(response, ct);
-        Assert.Equal(405, body.RootElement.GetProperty("status").GetInt32());
+        using var body = await response.ReadProblemAsync(HttpStatusCode.MethodNotAllowed, ct);
         Assert.Matches(BareTraceId(), body.RootElement.GetProperty("traceId").GetString());
     }
-
-    private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response, CancellationToken ct) =>
-        await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
 
     /// <summary>The W3C trace ID alone: 32 lowercase hex characters, not the full "00-…-…-01" traceparent.</summary>
     [GeneratedRegex("^[0-9a-f]{32}$")]

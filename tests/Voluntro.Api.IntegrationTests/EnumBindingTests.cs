@@ -6,7 +6,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// Enums are strings in both directions. In a route or query value that means the enum's name, in any casing;
 /// the integer behind it is rejected, as it is in a JSON body.
 /// </summary>
-public sealed class EnumBindingTests(VoluntroApiFactory factory) : IClassFixture<VoluntroApiFactory>
+public sealed class EnumBindingTests(SampleApiFactory factory) : IClassFixture<SampleApiFactory>
 {
     [Theory]
     [InlineData("/api/sample/errors/conflict")]

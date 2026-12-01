@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +16,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// Updates carry the version the client read; a stale one is a 409 <c>common.concurrency_conflict</c>, whether the
 /// handler's version check or the <c>xmin</c> check on save catches it (ADR-0011).
 /// </summary>
-public sealed class ConcurrencyTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class ConcurrencyTests(SampleDatabase database) : DatabaseTests(database)
 {
     [Fact]
     public async Task An_update_with_the_current_version_is_saved_and_changes_the_version()
@@ -111,7 +110,7 @@ public sealed class ConcurrencyTests(PostgresDatabase database) : DatabaseTests(
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal($"/api/sample/orders/{order.Id}", response.Headers.Location?.AbsolutePath);
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var body = await response.ReadJsonAsync(ct);
         var lineId = SampleOrderLineId.From(body.RootElement.GetProperty("id").GetGuid());
 
         var updated = await ReadAsync(order.Id);
@@ -148,8 +147,7 @@ public sealed class ConcurrencyTests(PostgresDatabase database) : DatabaseTests(
             new { productName = "", quantity = 0, version = order.Version + 1 },
             ct);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var body = await response.ReadProblemAsync(HttpStatusCode.BadRequest, ct);
         var errors = body.RootElement.GetProperty("errors");
         Assert.Equal("required", errors.GetProperty("productName")[0].GetString());
         Assert.Equal("out_of_range", errors.GetProperty("quantity")[0].GetString());
@@ -215,16 +213,14 @@ public sealed class ConcurrencyTests(PostgresDatabase database) : DatabaseTests(
     private static async Task AssertConflictAsync(HttpResponseMessage response)
     {
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        Assert.Equal("common.concurrency_conflict", body.RootElement.GetProperty("code").GetString());
+        using var body = await response.ReadProblemAsync(HttpStatusCode.Conflict, ct);
+        Assert.Equal("common.concurrency_conflict", body.Code());
     }
 
     private static async Task AssertVersionRequiredAsync(HttpResponseMessage response)
     {
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var body = await response.ReadProblemAsync(HttpStatusCode.BadRequest, ct);
         var errors = body.RootElement.GetProperty("errors");
         Assert.Equal(["version"], errors.EnumerateObject().Select(field => field.Name));
         Assert.Equal("required", errors.GetProperty("version")[0].GetString());

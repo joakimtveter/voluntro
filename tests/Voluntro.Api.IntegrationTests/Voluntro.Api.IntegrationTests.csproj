@@ -11,12 +11,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Voluntro.Testing" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
-    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <!-- For dotnet ef (the sample module's migrations live in this project); not referenced by the code. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
@@ -26,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Voluntro.Testing\Voluntro.Testing.csproj" />
     <ProjectReference Include="..\..\src\Host\Voluntro.Api\Voluntro.Api.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Voluntro.BuildingBlocks.Contracts\Voluntro.BuildingBlocks.Contracts.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Voluntro.BuildingBlocks.Application\Voluntro.BuildingBlocks.Application.csproj" />

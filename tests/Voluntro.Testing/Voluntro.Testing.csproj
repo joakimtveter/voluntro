@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The integration-test harness shared by Voluntro.Api.IntegrationTests and each module's *.IntegrationTests.
+    A plain library, not a test project: xUnit's extensibility package gives it fixtures and TestContext, and the
+    assertion package gives the ProblemDetails helpers Assert, without making it a test assembly of its own.
+  -->
+  <PropertyGroup>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Host\Voluntro.Api\Voluntro.Api.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Voluntro.BuildingBlocks.Application\Voluntro.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Voluntro.BuildingBlocks.Infrastructure\Voluntro.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

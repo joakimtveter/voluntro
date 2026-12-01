@@ -17,7 +17,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// </summary>
 public sealed class OutboxHostingTests
 {
-    // Program.cs itself, not VoluntroApiFactory, which takes both loops out so tests can drive them.
+    // Program.cs itself, not SampleApiFactory, which takes both loops out so tests can drive them.
     [Fact]
     public void The_api_runs_outbox_delivery_and_cleanup_in_the_background()
     {

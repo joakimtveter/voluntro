@@ -10,7 +10,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// The sample aggregate saved to and loaded from a real Postgres, each step in a scope of its own as separate
 /// requests would be. Proves the conventions <see cref="PersistenceModelTests"/> checks on the model actually work.
 /// </summary>
-public sealed class PersistenceTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class PersistenceTests(SampleDatabase database) : DatabaseTests(database)
 {
     [Fact]
     public async Task A_saved_aggregate_is_read_back_with_its_children()

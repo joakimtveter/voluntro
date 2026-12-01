@@ -9,7 +9,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// The paged-list contract: <c>?page&amp;pageSize&amp;sort&amp;search</c> in, <c>{ items, page, pageSize, totalCount }</c> out.
 /// Out-of-range input is clamped rather than rejected, so a handler never sees an invalid page.
 /// </summary>
-public sealed class PagingTests(VoluntroApiFactory factory) : IClassFixture<VoluntroApiFactory>
+public sealed class PagingTests(SampleApiFactory factory) : IClassFixture<SampleApiFactory>
 {
     private static int TotalItems => SampleItems.All.Count;
 
@@ -111,6 +111,6 @@ public sealed class PagingTests(VoluntroApiFactory factory) : IClassFixture<Volu
         using var response = await client.GetAsync($"/api/sample/items{query}", ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return await response.ReadJsonAsync(ct);
     }
 }

@@ -15,7 +15,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// save as the change that published it, or not at all (ADR-0005). Placing a sample order publishes
 /// <see cref="OrderPlaced"/> from a domain event handler. The outbox row type is internal, so rows are read with SQL.
 /// </summary>
-public sealed class OutboxPublishingTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class OutboxPublishingTests(SampleDatabase database) : DatabaseTests(database)
 {
     // Postgres keeps microseconds; a .NET timestamp has ten ticks to the microsecond.
     private static readonly TimeSpan Precision = TimeSpan.FromMicroseconds(1);

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Voluntro.Api.IntegrationTests.Database;
@@ -14,7 +13,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// Every 400 for a malformed request has one shape, whether a validator or model binding found the problem:
 /// <c>code</c> <c>common.validation_failed</c> and <c>errors: { field: [codes] }</c>, with no English text.
 /// </summary>
-public sealed class ValidationTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class ValidationTests(SampleDatabase database) : DatabaseTests(database)
 {
     private const string Orders = "/api/sample/orders";
 
@@ -174,12 +173,9 @@ public sealed class ValidationTests(PostgresDatabase database) : DatabaseTests(d
     {
         var ct = TestContext.Current.CancellationToken;
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var body = await response.ReadProblemAsync(HttpStatusCode.BadRequest, ct);
         var root = body.RootElement;
-        Assert.Equal("common.validation_failed", root.GetProperty("code").GetString());
+        Assert.Equal("common.validation_failed", body.Code());
 
         var errors = root.GetProperty("errors")
             .EnumerateObject()

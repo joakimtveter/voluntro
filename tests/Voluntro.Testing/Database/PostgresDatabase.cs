@@ -4,18 +4,22 @@ using Npgsql;
 using Testcontainers.PostgreSql;
 using Voluntro.BuildingBlocks.Infrastructure.Persistence;
 
-namespace Voluntro.Api.IntegrationTests.Database;
+namespace Voluntro.Testing.Database;
 
 /// <summary>
-/// A real Postgres for the database tests, never the EF in-memory provider. Started once for the
-/// <see cref="DatabaseCollection"/>, migrated through <see cref="ModuleMigrations.MigrateModulesAsync"/> (the
-/// MigrationService's code path), and emptied before each test by <see cref="DatabaseTests"/>.
+/// A real Postgres for the database tests, never the EF in-memory provider, with the API of type
+/// <typeparamref name="TApi"/> connected to it. Started once per test project, as the fixture of the project's database
+/// collection; migrated through <see cref="ModuleMigrations.MigrateModulesAsync"/> (the MigrationService's code path),
+/// so it has the tables of every module the API registers; emptied before each test by
+/// <see cref="DatabaseTests{TApi}"/>.
 /// </summary>
 /// <remarks>
-/// Needs Docker (or Podman). Once a second database collection exists, move the container to an assembly fixture
-/// and give each collection its own database.
+/// Needs Docker (or Podman). Each test project starts its own container. Within a project, once a second database
+/// collection exists, move the container to an assembly fixture and give each collection its own database.
 /// </remarks>
-public sealed class PostgresDatabase : IAsyncLifetime
+/// <typeparam name="TApi">The test project's API: <see cref="VoluntroApiFactory"/>, or its subclass.</typeparam>
+public class PostgresDatabase<TApi> : IAsyncLifetime
+    where TApi : VoluntroApiFactory, new()
 {
     // The image Aspire 17.0.0 runs in the AppHost; keep them in step.
     private const string Image = "postgres:18.6";
@@ -24,11 +28,11 @@ public sealed class PostgresDatabase : IAsyncLifetime
         .WithDatabase("voluntro")
         .Build();
 
-    private VoluntroApiFactory? _api;
+    private TApi? _api;
     private string? _truncateSql;
 
     /// <summary>The API, connected to this database.</summary>
-    public VoluntroApiFactory Api => _api ?? throw new InvalidOperationException("The database has not been started.");
+    public TApi Api => _api ?? throw new InvalidOperationException("The database has not been started.");
 
     public async ValueTask InitializeAsync()
     {
@@ -36,7 +40,7 @@ public sealed class PostgresDatabase : IAsyncLifetime
 
         await _container.StartAsync(cancellationToken);
 
-        _api = new VoluntroApiFactory { ConnectionString = _container.GetConnectionString() };
+        _api = new TApi { ConnectionString = _container.GetConnectionString() };
         await _api.Services.MigrateModulesAsync(cancellationToken);
 
         // The tables don't change after migrating, so the statement is built once.
@@ -57,6 +61,8 @@ public sealed class PostgresDatabase : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        GC.SuppressFinalize(this);
+
         if (_api is not null)
         {
             await _api.DisposeAsync();

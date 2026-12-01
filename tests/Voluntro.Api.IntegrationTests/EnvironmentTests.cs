@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
@@ -10,7 +9,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// Developer tooling (the OpenAPI document and Swagger UI) exists only in Development,
 /// and the API leaves HTTPS to the reverse proxy (Caddy) in every environment.
 /// </summary>
-public sealed class EnvironmentTests(VoluntroApiFactory factory) : IClassFixture<VoluntroApiFactory>
+public sealed class EnvironmentTests(SampleApiFactory factory) : IClassFixture<SampleApiFactory>
 {
     private const string SwaggerUi = "/swagger";
     private const string OpenApiDocument = "/openapi/v1.json";
@@ -39,7 +38,7 @@ public sealed class EnvironmentTests(VoluntroApiFactory factory) : IClassFixture
         using var response = await client.GetAsync(OpenApiDocument, ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var document = await response.ReadJsonAsync(ct);
         Assert.True(document.RootElement.TryGetProperty("openapi", out _), "Not an OpenAPI document.");
     }
 
@@ -67,7 +66,7 @@ public sealed class EnvironmentTests(VoluntroApiFactory factory) : IClassFixture
         using var client = development.CreateClient();
 
         using var response = await client.GetAsync(OpenApiDocument, ct);
-        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var document = await response.ReadJsonAsync(ct);
 
         // Must agree with the responses (see JsonConventionsTests): the frontend's generated types come from here.
         var status = document.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("SampleItemStatus");
@@ -83,7 +82,7 @@ public sealed class EnvironmentTests(VoluntroApiFactory factory) : IClassFixture
         using var client = development.CreateClient();
 
         using var response = await client.GetAsync(OpenApiDocument, ct);
-        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var document = await response.ReadJsonAsync(ct);
 
         // The documented contract is ?page&pageSize&sort&search. Binding ignores case, so only the document
         // can get this wrong, and generated clients send exactly the names it lists.
@@ -102,7 +101,7 @@ public sealed class EnvironmentTests(VoluntroApiFactory factory) : IClassFixture
         using var client = development.CreateClient();
 
         using var response = await client.GetAsync(OpenApiDocument, ct);
-        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var document = await response.ReadJsonAsync(ct);
 
         // The frontend's generated types need the error shape as well as the DTO.
         var responses = document.RootElement.GetProperty("paths").GetProperty("/api/sample/items/{id}")
@@ -124,7 +123,7 @@ public sealed class EnvironmentTests(VoluntroApiFactory factory) : IClassFixture
         using var client = development.CreateClient();
 
         using var response = await client.GetAsync(OpenApiDocument, ct);
-        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var document = await response.ReadJsonAsync(ct);
 
         var responses = document.RootElement.GetProperty("paths").GetProperty("/api/sample/orders")
             .GetProperty("post").GetProperty("responses");

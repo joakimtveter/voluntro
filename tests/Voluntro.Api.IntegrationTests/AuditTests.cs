@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +14,7 @@ namespace Voluntro.Api.IntegrationTests;
 /// The audit interceptor against a real Postgres: who and when on every save, and a change to a child entity stamps
 /// its root, so the root's row is written and its version checked (ADR-0011).
 /// </summary>
-public sealed class AuditTests(PostgresDatabase database) : DatabaseTests(database)
+public sealed class AuditTests(SampleDatabase database) : DatabaseTests(database)
 {
     // Postgres keeps microseconds; a .NET timestamp has ten ticks to the microsecond.
     private static readonly TimeSpan Precision = TimeSpan.FromMicroseconds(1);
@@ -191,7 +190,7 @@ public sealed class AuditTests(PostgresDatabase database) : DatabaseTests(databa
     {
         var ct = TestContext.Current.CancellationToken;
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        using var body = await response.ReadJsonAsync(ct);
         return SampleOrderId.From(body.RootElement.GetProperty("id").GetGuid());
     }
 
