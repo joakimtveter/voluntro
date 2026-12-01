@@ -43,13 +43,74 @@ public sealed class ModuleGraphTests
         ModuleGraph.Validate([Core("identity"), Optional("calendar", "identity")]);
 
     [Fact]
-    public void A_cycle_is_rejected_with_the_modules_along_it()
+    public void A_cycle_is_rejected_with_the_modules_on_it_and_their_dependencies()
     {
         var error = Assert.Throws<InvalidOperationException>(() =>
             ModuleGraph.Validate([Optional("a", "b"), Optional("b", "c"), Optional("c", "a"), Optional("d", "a")]));
 
-        Assert.Contains("a → b → c → a", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("d →", error.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "Modules 'a', 'b', 'c' depend on each other in a cycle: a → b, b → c, c → a.",
+            error.Message,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("'d'", error.Message, StringComparison.Ordinal);
+    }
+
+    // The search finishes b (via a → b → a) before it reaches c → b; b must still count as on the cycle through c.
+    [Fact]
+    public void A_cycle_through_a_module_already_searched_is_reported()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ModuleGraph.Validate([Optional("a", "b", "c"), Optional("b", "a"), Optional("c", "b")]));
+
+        Assert.Contains(
+            "Modules 'a', 'b', 'c' depend on each other in a cycle: a → b, a → c, b → a, c → b.",
+            error.Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Separate_cycles_are_reported_separately()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ModuleGraph.Validate([Optional("a", "b"), Optional("b", "a"), Optional("c", "d"), Optional("d", "c")]));
+
+        Assert.Equal(2, ProblemLines(error).Count(line => line.Contains("cycle", StringComparison.Ordinal)));
+        Assert.Contains("'a', 'b' depend on each other", error.Message, StringComparison.Ordinal);
+        Assert.Contains("'c', 'd' depend on each other", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Cycles_sharing_a_module_are_reported_as_one()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ModuleGraph.Validate([Optional("a", "b"), Optional("b", "a", "c"), Optional("c", "b")]));
+
+        Assert.Equal(
+            "- Modules 'a', 'b', 'c' depend on each other in a cycle: a → b, b → a, b → c, c → b.",
+            Assert.Single(ProblemLines(error)));
+    }
+
+    [Fact]
+    public void A_module_reached_along_two_paths_is_not_a_cycle() =>
+        ModuleGraph.Validate([Optional("a", "b", "c"), Optional("b", "d"), Optional("c", "d"), Optional("d")]);
+
+    [Fact]
+    public void A_dependency_listed_twice_is_reported_once()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ModuleGraph.Validate(
+            [
+                Core("identity", "calendar", "calendar", "missing", "missing"),
+                Optional("calendar", "calendar", "calendar"),
+            ]));
+
+        Assert.Equal(
+            [
+                "- Core module 'identity' depends on optional module 'calendar'.",
+                "- Module 'calendar' depends on itself: calendar → calendar.",
+                "- Module 'identity' depends on 'missing', which is not a registered module.",
+            ],
+            ProblemLines(error).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -82,6 +143,10 @@ public sealed class ModuleGraphTests
         Assert.Contains("a → a", error.Message, StringComparison.Ordinal);
         Assert.Contains("'a' depends on 'missing'", error.Message, StringComparison.Ordinal);
     }
+
+    /// <summary>The exception's problem lines, without the heading.</summary>
+    private static string[] ProblemLines(InvalidOperationException error) =>
+        error.Message.Split(Environment.NewLine).Skip(1).ToArray();
 
     private static FakeModule Core(string key, params string[] dependsOn) => new(key, IsCore: true, dependsOn);
 

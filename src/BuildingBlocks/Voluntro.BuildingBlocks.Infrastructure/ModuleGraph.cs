@@ -33,7 +33,8 @@ public static class ModuleGraph
 
         foreach (var module in modules.OrderBy(module => module.Key, StringComparer.Ordinal))
         {
-            foreach (var dependency in module.DependsOn)
+            // A key listed twice is one dependency, reported once.
+            foreach (var dependency in module.DependsOn.Distinct(StringComparer.Ordinal))
             {
                 if (!byKey.TryGetValue(dependency, out var target))
                 {
@@ -47,51 +48,108 @@ public static class ModuleGraph
             }
         }
 
-        problems.AddRange(Cycles(byKey).Select(cycle => $"- The dependencies form a cycle: {string.Join(" → ", cycle)}."));
+        problems.AddRange(Cycles(byKey));
 
         return problems;
     }
 
     /// <summary>
-    /// The cycles found by a depth-first search, each as the keys along it with the first repeated at the end
-    /// (<c>a → b → a</c>). Every edge is followed once, so a cycle is reported once; dependencies on unknown keys are
-    /// skipped, they are reported on their own.
+    /// One line per group of modules that depend on each other in a cycle, listing the dependencies inside the group:
+    /// one of them has to go. Every module on any cycle is in exactly one group, so no cycle is hidden behind another.
     /// </summary>
-    private static List<List<string>> Cycles(Dictionary<string, IModule> byKey)
+    private static IEnumerable<string> Cycles(Dictionary<string, IModule> byKey)
     {
-        var cycles = new List<List<string>>();
-        var finished = new HashSet<string>(StringComparer.Ordinal);
-        var path = new List<string>();
+        foreach (var members in StronglyConnectedComponents(byKey).OrderBy(members => members[0], StringComparer.Ordinal))
+        {
+            var edges = members
+                .SelectMany(from => Dependencies(byKey[from], byKey)
+                    .Where(members.Contains)
+                    .Select(to => $"{from} → {to}"))
+                .ToList();
+
+            // A module alone is a cycle only when it depends on itself.
+            if (edges.Count == 0)
+            {
+                continue;
+            }
+
+            var who = members.Count == 1
+                ? $"Module '{members[0]}' depends on itself"
+                : $"Modules {string.Join(", ", members.Select(key => $"'{key}'"))} depend on each other in a cycle";
+
+            yield return $"- {who}: {string.Join(", ", edges)}.";
+        }
+    }
+
+    /// <summary>
+    /// Tarjan's algorithm: the strongly connected components, each the modules that can all reach each other, with
+    /// their keys sorted. A module stays on the stack after its visit until its whole component is found, so a later
+    /// edge into it still counts towards the cycle; a module off the stack is in a finished component, which can't
+    /// reach back into the search, so it is skipped.
+    /// </summary>
+    private static List<List<string>> StronglyConnectedComponents(Dictionary<string, IModule> byKey)
+    {
+        var components = new List<List<string>>();
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        var lowLink = new Dictionary<string, int>(StringComparer.Ordinal);
+        var stack = new Stack<string>();
+        var onStack = new HashSet<string>(StringComparer.Ordinal);
 
         void Visit(string key)
         {
-            path.Add(key);
+            // The order the search reached the module in; lowLink is the smallest such order it can reach back to.
+            var order = index.Count;
+            index[key] = order;
+            lowLink[key] = order;
+            stack.Push(key);
+            onStack.Add(key);
 
-            foreach (var dependency in byKey[key].DependsOn.Where(byKey.ContainsKey))
+            foreach (var dependency in Dependencies(byKey[key], byKey))
             {
-                var onPath = path.IndexOf(dependency);
-                if (onPath >= 0)
-                {
-                    cycles.Add([.. path[onPath..], dependency]);
-                }
-                else if (!finished.Contains(dependency))
+                if (!index.TryGetValue(dependency, out var dependencyOrder))
                 {
                     Visit(dependency);
+                    lowLink[key] = Math.Min(lowLink[key], lowLink[dependency]);
+                }
+                else if (onStack.Contains(dependency))
+                {
+                    lowLink[key] = Math.Min(lowLink[key], dependencyOrder);
                 }
             }
 
-            path.RemoveAt(path.Count - 1);
-            finished.Add(key);
+            // Nothing above this module is reachable: it and everything pushed after it form one component.
+            if (lowLink[key] == order)
+            {
+                var component = new List<string>();
+                string member;
+                do
+                {
+                    member = stack.Pop();
+                    onStack.Remove(member);
+                    component.Add(member);
+                }
+                while (!string.Equals(member, key, StringComparison.Ordinal));
+
+                component.Sort(StringComparer.Ordinal);
+                components.Add(component);
+            }
         }
 
         foreach (var key in byKey.Keys.Order(StringComparer.Ordinal))
         {
-            if (!finished.Contains(key))
+            if (!index.ContainsKey(key))
             {
                 Visit(key);
             }
         }
 
-        return cycles;
+        return components;
     }
+
+    /// <summary>
+    /// The registered modules <paramref name="module"/> depends on, each once and sorted. Unknown keys are left out:
+    /// they are reported on their own.
+    /// </summary>
+    private static IEnumerable<string> Dependencies(IModule module, Dictionary<string, IModule> byKey) =>
+        module.DependsOn.Where(byKey.ContainsKey).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
 }
