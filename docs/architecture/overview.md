@@ -32,7 +32,7 @@ over shortcuts, and minimal third-party dependencies (free/OSS only).
 | Identity emails | Sent via integration events consumed by Communication | [0009](../adr/0009-identity-emails-sent-via-integration-events.md) |
 | Who signs in | Everyone (staff, volunteers, members, parents). User ≠ Person | — |
 | Module toggling | Runtime, by an Administrator; optional modules start disabled | — |
-| Platform | .NET 10 LTS, C# 14, EF Core 10 + Npgsql, PostgreSQL, controllers, System.Text.Json, xUnit v3 | — |
+| Platform | .NET 11 (STS), C# 15, EF Core 11 + Npgsql, PostgreSQL, controllers, System.Text.Json, xUnit v3 | — |
 | Dev orchestration | .NET Aspire (dev only); self-host via Docker + compose | — |
 | Frontend | TanStack Start/Router/Query/Table/Form, Zod, shadcn on Base UI, Paraglide, oxlint + oxfmt | — |
 
@@ -53,8 +53,8 @@ Caddy terminates TLS (HTTPS redirects, HSTS); the API serves plain HTTP behind i
 
 ```
 voluntro/
-├─ Voluntro.slnx  global.json (SDK 10.0.x)  .editorconfig
-├─ dotnet-tools.json         local tools: dotnet-ef 10.0.x (`dotnet tool restore`)
+├─ Voluntro.slnx  global.json (SDK 11.0.x)  .editorconfig
+├─ dotnet-tools.json         local tools: dotnet-ef 11.0.x (`dotnet tool restore`)
 ├─ Directory.Build.props     nullable, implicit usings, TreatWarningsAsErrors, AnalysisLevel=latest-recommended
 ├─ Directory.Packages.props  central package management
 ├─ GLOSSARY.md   docs/adr/   docs/architecture/
