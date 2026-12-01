@@ -132,6 +132,30 @@ public sealed class ModuleGraphTests
         Assert.Contains("calendar → calendar", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_key_shared_by_two_modules_is_reported_with_the_other_problems()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ModuleGraph.Validate([Optional("a", "missing"), Optional("a"), Optional("b", "b")]));
+
+        Assert.Equal(
+            [
+                $"- 2 modules have the key 'a': {typeof(FakeModule).FullName}, {typeof(FakeModule).FullName}.",
+                "- Module 'a' depends on 'missing', which is not a registered module.",
+                "- Module 'b' depends on itself: b → b.",
+            ],
+            ProblemLines(error));
+    }
+
+    [Fact]
+    public void A_module_without_a_key_is_reported()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ModuleGraph.Validate([new FakeModule(null!, IsCore: false, []), Optional("a")]));
+
+        Assert.Equal($"- Module {typeof(FakeModule).FullName} has no key.", Assert.Single(ProblemLines(error)));
+    }
+
     // One module only: AddModule allows one module per assembly, and a self-dependency needs no second one.
     [Fact]
     public void AddModules_checks_the_graph_once_the_modules_are_added()

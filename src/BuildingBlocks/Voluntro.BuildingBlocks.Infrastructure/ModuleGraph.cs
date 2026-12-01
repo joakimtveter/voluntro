@@ -8,8 +8,9 @@ namespace Voluntro.BuildingBlocks.Infrastructure;
 public static class ModuleGraph
 {
     /// <summary>
-    /// Throws when a module depends on a key no module has, a core module depends on an optional one, or the
-    /// dependencies form a cycle. Every problem is listed in the one exception, with the modules it involves.
+    /// Throws when a module has no key or shares its key with another, depends on a key no module has, a core module
+    /// depends on an optional one, or the dependencies form a cycle. Every problem is listed in the one exception,
+    /// with the modules it involves.
     /// </summary>
     /// <exception cref="InvalidOperationException">The module graph breaks at least one rule.</exception>
     public static void Validate(IReadOnlyCollection<IModule> modules)
@@ -27,11 +28,30 @@ public static class ModuleGraph
     /// <summary>Every rule broken by <paramref name="modules"/>, one line each; empty when the graph is valid.</summary>
     private static List<string> Problems(IReadOnlyCollection<IModule> modules)
     {
-        // AddModule has already rejected duplicate keys, so the keys are unique here.
-        var byKey = modules.ToDictionary(module => module.Key, StringComparer.Ordinal);
         var problems = new List<string>();
 
-        foreach (var module in modules.OrderBy(module => module.Key, StringComparer.Ordinal))
+        // AddModule already rejects these, but Validate is public: they are reported like any other problem rather
+        // than surfacing as ToDictionary's ArgumentException.
+        problems.AddRange(modules
+            .Where(module => module.Key is null)
+            .Select(module => $"- Module {module.GetType().FullName} has no key."));
+
+        var keyed = modules.Where(module => module.Key is not null).ToList();
+
+        problems.AddRange(keyed
+            .GroupBy(module => module.Key, StringComparer.Ordinal)
+            .Where(shared => shared.Count() > 1)
+            .OrderBy(shared => shared.Key, StringComparer.Ordinal)
+            .Select(shared =>
+                $"- {shared.Count()} modules have the key '{shared.Key}': " +
+                $"{string.Join(", ", shared.Select(module => module.GetType().FullName))}."));
+
+        // With a key shared, the dependencies are checked for the first module that has it.
+        var byKey = keyed
+            .DistinctBy(module => module.Key, StringComparer.Ordinal)
+            .ToDictionary(module => module.Key, StringComparer.Ordinal);
+
+        foreach (var module in byKey.Values.OrderBy(module => module.Key, StringComparer.Ordinal))
         {
             // A key listed twice is one dependency, reported once.
             foreach (var dependency in module.DependsOn.Distinct(StringComparer.Ordinal))

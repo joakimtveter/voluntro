@@ -25,6 +25,43 @@ public sealed class ModuleListTests
     }
 
     [Fact]
+    public void ModuleList_All_holds_only_modules_each_once()
+    {
+        var unexpected = ModuleListRules.UnexpectedEntries(SolutionModules.Listed);
+
+        if (unexpected.Count > 0)
+        {
+            Assert.Fail(
+                $"{unexpected.Count} unexpected entr(y/ies) in ModuleList.All:"
+                + Environment.NewLine
+                + string.Join(Environment.NewLine, unexpected));
+        }
+    }
+
+    [Theory]
+    [InlineData("Voluntro.Api.IntegrationTests")]
+    [InlineData("Voluntro.Membership.Application")]
+    [InlineData("Voluntro.BuildingBlocks.Infrastructure")]
+    public void A_listed_type_outside_a_module_Infrastructure_assembly_is_reported(string assembly)
+    {
+        var violation = Assert.Single(ModuleListRules.UnexpectedEntries([Membership, new ModuleType(assembly, "Some.Module")]));
+
+        Assert.Contains($"Some.Module ({assembly})", violation, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_module_listed_twice_is_reported()
+    {
+        var violation = Assert.Single(ModuleListRules.UnexpectedEntries([Membership, Calendar, Membership]));
+
+        Assert.Contains($"{Membership.TypeName} ({Membership.Assembly}) is in ModuleList.All 2 times", violation, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_list_of_distinct_modules_has_no_unexpected_entries() =>
+        Assert.Empty(ModuleListRules.UnexpectedEntries([Membership, Calendar]));
+
+    [Fact]
     public void A_module_missing_from_the_list_is_reported()
     {
         var unlisted = ModuleListRules.UnlistedModules(declared: [Membership, Calendar], listed: [Membership]);
@@ -62,7 +99,8 @@ public sealed class ModuleListTests
         var declared = SolutionModules.DeclaredIn(typeof(ModuleListTests).Assembly).ToList();
 
         var module = Assert.Single(declared);
-        Assert.Equal(new ModuleType("Voluntro.ArchitectureTests", typeof(DeclaredModule).FullName!), module);
+        Assert.Equal(typeof(DeclaredModule), module);
+        Assert.Equal(new ModuleType("Voluntro.ArchitectureTests", typeof(DeclaredModule).FullName!), SolutionModules.Describe(module));
     }
 
     private sealed class DeclaredModule : IModule

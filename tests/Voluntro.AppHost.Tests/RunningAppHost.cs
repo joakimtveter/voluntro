@@ -15,9 +15,9 @@ public sealed class RunningAppHost : IAsyncLifetime
 
     /// <summary>
     /// Postgres without the AppHost's data volume: a fresh database every run, so the tests (on a feature branch, say)
-    /// never migrate the dev database.
+    /// never migrate the dev database. A new array on every call, so no caller can change the args another one gets.
     /// </summary>
-    public static readonly string[] WithoutDataVolume = [$"--{AppHostSettings.UseDataVolume}=false"];
+    public static string[] WithoutDataVolume => [$"--{AppHostSettings.UseDataVolume}=false"];
 
     private DistributedApplication? _app;
 
