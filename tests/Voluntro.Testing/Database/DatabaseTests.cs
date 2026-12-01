@@ -8,11 +8,12 @@ namespace Voluntro.Testing.Database;
 /// every test starts clean and a failed test's rows stay for inspection until the next one starts.
 /// </summary>
 /// <remarks>
-/// xUnit finds collection definitions only in the test assembly, so each test project declares its own database
-/// collection (<c>ICollectionFixture&lt;PostgresDatabase&lt;TApi&gt;&gt;</c>) and its own abstract
-/// <c>DatabaseTests</c> that derives from this one and carries <c>[Collection&lt;DatabaseCollection&gt;]</c>. Tests
-/// derive from that, so a database test can't run outside the collection (whose tests run one at a time) or skip the
-/// reset.
+/// xUnit finds collection definitions only in the test assembly, so each test project declares its own
+/// <see cref="PostgresDatabase{TApi}"/> subclass (e.g. <c>SampleDatabase : PostgresDatabase&lt;SampleApiFactory&gt;</c>),
+/// its own database collection over that subclass (<c>ICollectionFixture&lt;SampleDatabase&gt;</c>), and its own
+/// abstract <c>DatabaseTests</c> that takes the subclass, derives from this one and carries
+/// <c>[Collection&lt;DatabaseCollection&gt;]</c>. Tests derive from that and take the subclass too, so a database test
+/// can't run outside the collection (whose tests run one at a time) or skip the reset.
 /// </remarks>
 /// <typeparam name="TApi">The test project's API: <see cref="VoluntroApiFactory"/>, or its subclass.</typeparam>
 public abstract class DatabaseTests<TApi>(PostgresDatabase<TApi> database) : IAsyncLifetime

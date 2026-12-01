@@ -36,7 +36,7 @@ public sealed class ModuleGateTests(SampleApiFactory factory) : IClassFixture<Sa
         using var response = await client.GetAsync("/api/does-not-exist", ct);
 
         using var body = await response.ReadProblemAsync(HttpStatusCode.NotFound, ct);
-        Assert.True(body.RootElement.TryGetProperty("traceId", out _));
+        Assert.Matches("^[0-9a-f]{32}$", body.RootElement.GetProperty("traceId").GetString());
         Assert.False(body.RootElement.TryGetProperty("code", out _), "A framework-produced 404 has no error code.");
     }
 
