@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What other modules may reference of Platform (IOrganizationSettings). Plain types only: no packages
+       (enforced by the architecture tests). -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Voluntro.SharedKernel\Voluntro.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Voluntro.BuildingBlocks.Contracts\Voluntro.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

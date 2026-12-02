@@ -13,6 +13,13 @@
     <Project Path="src/Host/Voluntro.MigrationService/Voluntro.MigrationService.csproj" />
     <Project Path="src/Host/Voluntro.ServiceDefaults/Voluntro.ServiceDefaults.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Platform/">
+    <Project Path="src/Modules/Platform/Voluntro.Platform.Application/Voluntro.Platform.Application.csproj" />
+    <Project Path="src/Modules/Platform/Voluntro.Platform.Contracts/Voluntro.Platform.Contracts.csproj" />
+    <Project Path="src/Modules/Platform/Voluntro.Platform.Domain/Voluntro.Platform.Domain.csproj" />
+    <Project Path="src/Modules/Platform/Voluntro.Platform.Infrastructure/Voluntro.Platform.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Voluntro.Api.IntegrationTests.Inbound/Voluntro.Api.IntegrationTests.Inbound.csproj" />
     <Project Path="tests/Voluntro.Api.IntegrationTests.SampleContracts/Voluntro.Api.IntegrationTests.SampleContracts.csproj" />
@@ -24,5 +31,11 @@
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/Voluntro.BuildingBlocks.Infrastructure.Tests/Voluntro.BuildingBlocks.Infrastructure.Tests.csproj" />
     <Project Path="tests/BuildingBlocks/Voluntro.SharedKernel.Tests/Voluntro.SharedKernel.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/" />
+  <Folder Name="/tests/Modules/Platform/">
+    <Project Path="tests/Modules/Platform/Voluntro.Platform.Application.Tests/Voluntro.Platform.Application.Tests.csproj" />
+    <Project Path="tests/Modules/Platform/Voluntro.Platform.Domain.Tests/Voluntro.Platform.Domain.Tests.csproj" />
+    <Project Path="tests/Modules/Platform/Voluntro.Platform.IntegrationTests/Voluntro.Platform.IntegrationTests.csproj" />
   </Folder>
 </Solution>

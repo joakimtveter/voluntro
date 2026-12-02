@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Voluntro.BuildingBlocks.Infrastructure\Voluntro.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Platform\Voluntro.Platform.Infrastructure\Voluntro.Platform.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

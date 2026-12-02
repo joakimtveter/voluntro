@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- PlatformModule (the module's entry point, listed in ModuleList.All), its controllers, PlatformDbContext and its
+       migrations, and the Contracts implementations. -->
+
+  <ItemGroup>
+    <!-- For dotnet ef (the module's migrations live here); not referenced by the code. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Voluntro.BuildingBlocks.Infrastructure\Voluntro.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Voluntro.Platform.Application\Voluntro.Platform.Application.csproj" />
+  </ItemGroup>
+
+</Project>

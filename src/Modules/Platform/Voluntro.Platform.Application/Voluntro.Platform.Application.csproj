@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Voluntro.BuildingBlocks.Application\Voluntro.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Voluntro.Platform.Domain\Voluntro.Platform.Domain.csproj" />
+    <ProjectReference Include="..\Voluntro.Platform.Contracts\Voluntro.Platform.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
