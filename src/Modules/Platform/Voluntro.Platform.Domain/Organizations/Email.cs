@@ -1,0 +1,31 @@
+using Voluntro.SharedKernel;
+
+namespace Voluntro.Platform.Domain.Organizations;
+
+/// <summary>
+/// An email address, checked only for its shape: one <c>@</c> with text on both sides, and no whitespace. Whether it
+/// receives mail is not checked. The shape Identity will reuse.
+/// </summary>
+public sealed record Email
+{
+    // Also the constructor EF materializes through, without calling Create.
+    private Email(string value) => Value = value;
+
+    public string Value { get; private init; }
+
+    /// <summary>Trims the value, then checks its shape.</summary>
+    public static Result<Email> Create(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        var trimmed = value.Trim();
+        var at = trimmed.IndexOf('@', StringComparison.Ordinal);
+
+        var valid = at > 0
+            && at < trimmed.Length - 1
+            && trimmed.IndexOf('@', at + 1) < 0
+            && !trimmed.Any(char.IsWhiteSpace);
+
+        return valid ? new Email(trimmed) : OrganizationErrors.EmailInvalid;
+    }
+}
