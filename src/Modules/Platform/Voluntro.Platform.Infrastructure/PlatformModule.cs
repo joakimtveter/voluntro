@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Voluntro.BuildingBlocks.Infrastructure;
+using Voluntro.BuildingBlocks.Infrastructure.Persistence;
+using Voluntro.Platform.Application;
+using Voluntro.Platform.Infrastructure.Persistence;
 
 namespace Voluntro.Platform.Infrastructure;
 
@@ -21,5 +24,7 @@ public sealed class PlatformModule : IModule
 
     public void Register(IServiceCollection services, IConfiguration config)
     {
+        services.AddModuleDbContext<PlatformDbContext>();
+        services.AddScoped<IPlatformDbContext>(provider => provider.GetRequiredService<PlatformDbContext>());
     }
 }
