@@ -28,6 +28,14 @@ _Avoid_: Tenant settings, Church info
 The Organization's 9-digit number in Brønnøysundregistrene (organisasjonsnummer).
 _Avoid_: Org.nr, VAT number, Company ID
 
+**Localization**:
+The Organization's Default locale, Enabled locales and Time zone, changed together as one.
+_Avoid_: Language settings, Regional settings, Locale settings
+
+**Time zone**:
+The time zone the Organization's dates and times are shown and entered in.
+_Avoid_: Timezone, Region
+
 **Enabled locale**:
 A language the Organization offers: Users can choose it for Voluntro and receive emails in it. The Default locale is always one of them.
 _Avoid_: Active language, Available language

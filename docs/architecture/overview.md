@@ -1,6 +1,6 @@
 # Voluntro — Architecture Overview
 
-**Status:** agreed architecture (overview 2026-11-06, core platform grilled 2026-11-06, module system & API conventions grilled 2026-11-12, module persistence grilled 2026-11-13, command pipeline grilled 2026-11-13, domain events & outbox grilled 2026-11-17, Platform module grilled 2026-11-30, Organization grilled 2026-12-01).
+**Status:** agreed architecture (overview 2026-11-06, core platform grilled 2026-11-06, module system & API conventions grilled 2026-11-12, module persistence grilled 2026-11-13, command pipeline grilled 2026-11-13, domain events & outbox grilled 2026-11-17, Platform module grilled 2026-11-30, Organization grilled 2026-12-01, Organization updates grilled 2026-12-02).
 Each module and milestone gets its own planning session; decisions are recorded here,
 in [ADRs](../adr/) and in the [glossary](../../GLOSSARY.md).
 
@@ -331,7 +331,16 @@ Built in M1.2 without Setup, which needs Users and therefore Identity; Setup is 
   - The singleton holds: a second row through EF fails with `23505` on `ix_organization_singleton`, a raw `singleton = 2` with `23514` on `ck_organization_singleton`.
 - **Rules**: the domain guards everything it stores. `Organization.Create` and the value objects' `Create` return a failed `Result` with module codes, and the limits are public constants in Domain (`Organization.NameMaxLength`). Validators use the same constants for `required` and `too_long` and call the value objects' factories, mapping any failure to `invalid_format` on that field, so a valid request never fails in the domain.
 - **Layout**: one file per use case (command, validator, handler), in a folder per aggregate (`Organizations/CreateOrganization.cs`); `IPlatformDbContext` at the Application root. Handlers and validators are `public sealed`, because `PlatformModule` registers them.
-- **Commands**: `CreateOrganization(Name, ShortName?, Locale? DefaultLocale)` → `OrganizationId` has no endpoint of its own: Setup calls it. `Organization.Create` sets the time zone `Europe/Oslo`, enables every supported locale (so the default is always among them) and `NO`/`NOK`. A host that can't load `Europe/Oslo` lacks tzdata or ICU, so `Create` throws rather than returning `time_zone_invalid`: a deployment fault, not the client's. The handler checks first and returns 409 `platform.organization.already_exists`; two creates racing get `common.already_exists` from the index. Two updates on the same aggregate, each with `version`: `PUT /api/platform/organization/profile` and `PUT /api/platform/organization/localization` (204), one per settings page, so saving one can't overwrite the other. Their bodies are the GET's `profile` and `localization` objects plus `version`.
+- **Commands**: `CreateOrganization(Name, ShortName?, Locale? DefaultLocale)` → `OrganizationId` has no endpoint of its own: Setup calls it. `Organization.Create` sets the time zone `Europe/Oslo`, enables every supported locale (so the default is always among them) and `NO`/`NOK`. A host that can't load `Europe/Oslo` lacks tzdata or ICU, so `Create` throws rather than returning `time_zone_invalid`: a deployment fault, not the client's. The handler checks first and returns 409 `platform.organization.already_exists`; two creates racing get `common.already_exists` from the index.
+- **Updates** (planned 2026-12-02, #28): two on the same aggregate, each with `version`: `PUT /api/platform/organization/profile` and `PUT /api/platform/organization/localization` (204), one per settings page, so saving one can't overwrite the other. Both share the aggregate's one `version`, so saving both pages from the same read gives the second a 409.
+  - **Commands are the request bodies** (no ID in the route): `UpdateOrganizationProfile(string Name, string? ShortName, string? OrganizationNumber, ContactDetailsDto? ContactDetails, string? Website, AddressDto? Address, uint Version)` and `UpdateOrganizationLocalization(Locale? DefaultLocale, IReadOnlyList<Locale> EnabledLocales, string TimeZone, uint Version)`. They reuse the GET's nested DTOs, so the bodies are the GET's `profile` and `localization` objects plus `version` by construction; non-nullable members are checked for null, as in `CreateOrganization`.
+  - **Full replacement**: a missing or `null` optional field clears it; a missing `contactDetails` is `ContactDetails.None`, like `{}`. Sending the GET's object back changes nothing.
+  - **Domain**: `ChangeProfile(string name, string? shortName, OrganizationNumber?, ContactDetails, Website?, Address?)` → `Result` takes built value objects and checks the name and short name through a helper it shares with `Create`; `ChangeLocalization(Localization)` replaces the whole value object. Handlers load the row (404 `platform.organization.not_found` without one), `EnsureVersion`, build the value objects (a small Application helper turns blank into `null` before a factory, which throws on `null`) and call the aggregate.
+  - **Field codes**: `required` and `too_long` from the Domain constants, then the factory, any failure `invalid_format`, under the JSON path (`contactDetails.email`, `address.postalCode`). For Localization: no enabled locales → `enabledLocales: [required]`; duplicates → `enabledLocales: [invalid_format]`; a default that isn't enabled → `defaultLocale: [invalid_format]`; a time zone that isn't an exact IANA ID → `timeZone: [invalid_format]`. No new codes: the frontend's schema catches these first. `Localization.Create` stops at its first failure, so a body breaking two of these rules reports one; the `required` checks still run for every field.
+  - **Address**: an `address` object counts as an address, so one with every part blank answers `address.postalCode: [required]` and `address.city: [required]`. The frontend sends `null` for no address.
+  - **No change is no write**: a PUT with the stored values (after trimming and removing spaces from the Organization number) answers 204 and leaves `version`, `ModifiedAt` and `ModifiedBy` as they were, because an equal value object isn't a change to EF.
+  - **Order**: validation runs before the handler, so before Setup an invalid body answers 400 and only a valid one 404.
+  - The OpenAPI document is pinned for both: the localization body's `defaultLocale` and `enabledLocales` items reference the `Locale` schema, and each PUT documents 204, 400, 404 and 409.
 - **`GET /api/platform/organization`**: an `AsNoTracking` projection into `OrganizationDto`, which uses the `Locale` enum so the OpenAPI document lists its values:
 
   ```json
@@ -363,6 +372,7 @@ Built in M1.2 without Setup, which needs Users and therefore Identity; Setup is 
 ## Identity & authentication
 
 - ASP.NET Core Identity (EF stores, `identity` schema); user type in Infrastructure. A User holds Email (= username, unique, case-insensitive), `DisplayName`, `PreferredLocale`. All other personal data belongs to the Person in Membership.
+- **A preferred locale that isn't enabled** (decided 2026-12-02, #28): an Administrator may disable a locale that Users prefer. Their `PreferredLocale` stays stored, and locale resolution treats it as absent while it isn't an Enabled locale, so it applies again if the locale is re-enabled. Platform raises no event and asks Identity nothing.
 - **Accounts**: Invitations by staff; Self-registration configurable, **off by default**. Self-registered Users must confirm their email before signing in. `UserRegistered` carries sign-up names for Membership.
 - **Roles**: built-in Administrator (all permissions, immutable, ≥1 active) and **Basic**, the built-in default Role every new User receives (self-service permissions only); custom Roles; union of permissions.
 - **Permissions**: `{module}.{resource}.{action}`, constants in each module's Contracts, exposed via `IModule.Permissions` (added to `IModule` with Identity), catalogued by Identity at startup; `[HasPermission(...)]` via a dynamic policy provider; resolved per request through cached `IPermissionProvider` keyed by user + `perm_version`.
@@ -380,13 +390,13 @@ Built in M1.2 without Setup, which needs Users and therefore Identity; Setup is 
 - `IEmailSender` with SMTP provider (MailKit); Mailpit in dev. Sender address from provider config, sender name = Organization name.
 - Identity publishes `UserInvited`, `EmailConfirmationRequested`, `PasswordResetRequested`, `TwoFactorReset`; Communication consumes, renders, sends.
 - Templates: Fluid (Liquid), embedded per locale (`identity.password_reset.nb.liquid`); DB overrides editable by admins later.
-- Recipient locale: User's `PreferredLocale` → Organization default.
+- Recipient locale: User's `PreferredLocale` (while enabled) → Organization default.
 
 ## Internationalization
 
 - UI `nb` (default) + `en`; `uk` later as another message file.
 - API returns codes, never translated text; frontend translates (errors, permissions, enums).
-- Locale resolution: signed-in User's `PreferredLocale` → locale cookie → `Accept-Language` → Organization default. No locale prefix in URLs (may be added for public SEO pages later).
+- Locale resolution: signed-in User's `PreferredLocale` (while enabled) → locale cookie → `Accept-Language` → Organization default. No locale prefix in URLs (may be added for public SEO pages later).
 
 ## Pluggable providers
 
