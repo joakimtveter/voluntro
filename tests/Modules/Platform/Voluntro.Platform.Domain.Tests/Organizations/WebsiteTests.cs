@@ -32,8 +32,8 @@ public sealed class WebsiteTests
     [InlineData("https://example.no\\om-oss")]   // Uri.TryCreate turns the backslash into '/'
     [InlineData("https://example.no/om oss")]
     [InlineData("https://example.no/\u0001")]
-    [InlineData("https://exa​mple.no")]     // zero-width space: a format character, not whitespace
-    [InlineData("https://example.no/‮txt")] // right-to-left override
+    [InlineData("https://exa\u200Bmple.no")]     // zero-width space: a format character, not whitespace
+    [InlineData("https://example.no/\u202Etxt")] // right-to-left override
     [InlineData("https://kirke.no@example.com")] // user info: the host is example.com
     [InlineData("https://user:pw@example.no")]
     public void Anything_else_is_rejected(string value) =>
