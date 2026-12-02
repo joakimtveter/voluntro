@@ -19,7 +19,7 @@ public sealed record Website
 
     /// <summary>
     /// Trims the value, then requires an absolute URI with the <c>http</c> or <c>https</c> scheme, written out as
-    /// <c>scheme://</c>, with no whitespace, control character, invisible format character or backslash.
+    /// <c>scheme://</c>, with no user info, whitespace, control character, invisible format character or backslash.
     /// </summary>
     public static Result<Website> Create(string value)
     {
@@ -34,10 +34,12 @@ public sealed record Website
 
         // Uri.TryCreate is lenient: it accepts "http:example.no" and "https://example.no\om-oss" and normalizes them
         // internally. The value is stored as entered, so it must already be in the form a browser reads as absolute.
-        // Uri.Scheme is always lowercase, so "HTTPS://…" passes too.
+        // Uri.Scheme is always lowercase, so "HTTPS://…" passes too. User info is refused: in
+        // "https://kirke.no@example.com" the host is example.com, a classic way to disguise where a link leads.
         var valid = Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
             && trimmed.StartsWith(uri.Scheme + Uri.SchemeDelimiter, StringComparison.OrdinalIgnoreCase)
+            && uri.UserInfo.Length == 0
             && !trimmed.Any(IsForbidden);
 
         return valid ? new Website(trimmed) : OrganizationErrors.WebsiteInvalid;

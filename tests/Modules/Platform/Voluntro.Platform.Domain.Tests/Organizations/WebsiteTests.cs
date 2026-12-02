@@ -9,6 +9,7 @@ public sealed class WebsiteTests
     [InlineData("http://example.no/om-oss?x=1#kontakt")]
     [InlineData("HTTPS://Example.NO")]   // stored as entered, not normalized
     [InlineData("https://www.kirke.no:8443/")]
+    [InlineData("https://example.no/@kirke")]   // an '@' in the path is not user info
     public void An_absolute_http_or_https_uri_is_kept_as_entered(string value) =>
         Assert.Equal(value, Website.Create(value).Value.Value);
 
@@ -33,6 +34,8 @@ public sealed class WebsiteTests
     [InlineData("https://example.no/\u0001")]
     [InlineData("https://exa​mple.no")]     // zero-width space: a format character, not whitespace
     [InlineData("https://example.no/‮txt")] // right-to-left override
+    [InlineData("https://kirke.no@example.com")] // user info: the host is example.com
+    [InlineData("https://user:pw@example.no")]
     public void Anything_else_is_rejected(string value) =>
         Assert.Equal(OrganizationErrors.WebsiteInvalid, Website.Create(value).Error);
 
