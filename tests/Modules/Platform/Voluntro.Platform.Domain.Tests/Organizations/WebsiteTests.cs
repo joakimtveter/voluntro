@@ -31,6 +31,8 @@ public sealed class WebsiteTests
     [InlineData("https://example.no\\om-oss")]   // Uri.TryCreate turns the backslash into '/'
     [InlineData("https://example.no/om oss")]
     [InlineData("https://example.no/\u0001")]
+    [InlineData("https://exa​mple.no")]     // zero-width space: a format character, not whitespace
+    [InlineData("https://example.no/‮txt")] // right-to-left override
     public void Anything_else_is_rejected(string value) =>
         Assert.Equal(OrganizationErrors.WebsiteInvalid, Website.Create(value).Error);
 
@@ -40,6 +42,10 @@ public sealed class WebsiteTests
     [Fact]
     public void A_value_over_the_limit_is_rejected() =>
         Assert.Equal(OrganizationErrors.WebsiteTooLong, Website.Create(OfLength(Website.MaxLength + 1)).Error);
+
+    [Fact]
+    public void The_limit_applies_after_trimming() =>
+        Assert.True(Website.Create($" {OfLength(Website.MaxLength)} ").IsSuccess);
 
     private static string OfLength(int length)
     {

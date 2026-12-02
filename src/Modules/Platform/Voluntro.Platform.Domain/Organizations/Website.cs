@@ -1,3 +1,4 @@
+using System.Globalization;
 using Voluntro.SharedKernel;
 
 namespace Voluntro.Platform.Domain.Organizations;
@@ -18,7 +19,7 @@ public sealed record Website
 
     /// <summary>
     /// Trims the value, then requires an absolute URI with the <c>http</c> or <c>https</c> scheme, written out as
-    /// <c>scheme://</c>, with no whitespace, control character or backslash.
+    /// <c>scheme://</c>, with no whitespace, control character, invisible format character or backslash.
     /// </summary>
     public static Result<Website> Create(string value)
     {
@@ -37,8 +38,16 @@ public sealed record Website
         var valid = Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
             && trimmed.StartsWith(uri.Scheme + Uri.SchemeDelimiter, StringComparison.OrdinalIgnoreCase)
-            && !trimmed.Any(c => c == '\\' || char.IsWhiteSpace(c) || char.IsControl(c));
+            && !trimmed.Any(IsForbidden);
 
         return valid ? new Website(trimmed) : OrganizationErrors.WebsiteInvalid;
     }
+
+    // Format characters (Unicode category Cf: U+200B zero-width space, U+202E right-to-left override, …) are neither
+    // whitespace nor control characters, but they are invisible, so a displayed URL could hide where it leads.
+    private static bool IsForbidden(char c) =>
+        c == '\\'
+        || char.IsWhiteSpace(c)
+        || char.IsControl(c)
+        || char.GetUnicodeCategory(c) == UnicodeCategory.Format;
 }

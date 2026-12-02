@@ -35,7 +35,7 @@ public static class OrganizationErrors
     public static readonly Error WebsiteTooLong = Error.Validation("platform.organization.website_too_long");
 
     public static readonly Error WebsiteInvalid = Error.Validation(
-        "platform.organization.website_invalid", "Not an absolute http or https URI written as scheme://, with no whitespace or backslash.");
+        "platform.organization.website_invalid", "Not an absolute http or https URI written as scheme://, with no whitespace, control or format character, or backslash.");
 
     public static readonly Error AddressCareOfTooLong = Error.Validation("platform.organization.address_care_of_too_long");
 
