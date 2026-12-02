@@ -1,0 +1,7 @@
+# Platform's endpoints, for Rider's or VS Code's HTTP client. Start the AppHost first; the API listens on the
+# Voluntro.Api launch profile's port.
+@api = http://localhost:5194
+
+### The Organization: 200 with its version, or 404 platform.organization.not_found before Setup
+GET {{api}}/api/platform/organization
+Accept: application/json
