@@ -19,8 +19,8 @@ public sealed record OrganizationNumber
     public string Value { get; private init; }
 
     /// <summary>
-    /// Removes spaces (nothing else: <c>"923 609 016"</c> is accepted, <c>"923.609.016"</c> is not), then requires 9 digits
-    /// whose last is the mod-11 check digit.
+    /// Removes spaces (nothing else: <c>"923 609 016"</c> is accepted, <c>"923.609.016"</c> is not), then requires 9 digits,
+    /// the first 8 or 9 (as every number Brønnøysundregistrene gives out), the last the mod-11 check digit.
     /// </summary>
     public static Result<OrganizationNumber> Create(string value)
     {
@@ -28,12 +28,13 @@ public sealed record OrganizationNumber
 
         var digits = value.Replace(" ", string.Empty, StringComparison.Ordinal);
 
-        return HasValidCheckDigit(digits) ? new OrganizationNumber(digits) : OrganizationErrors.OrganizationNumberInvalid;
+        return IsValid(digits) ? new OrganizationNumber(digits) : OrganizationErrors.OrganizationNumberInvalid;
     }
 
-    private static bool HasValidCheckDigit(string digits)
+    private static bool IsValid(string digits)
     {
-        if (digits.Length != Length || !digits.All(char.IsAsciiDigit))
+        // The check digit alone would accept 000000000.
+        if (digits.Length != Length || !digits.All(char.IsAsciiDigit) || digits[0] is not ('8' or '9'))
         {
             return false;
         }

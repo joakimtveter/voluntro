@@ -75,6 +75,22 @@ public sealed class EnvironmentTests(SampleApiFactory factory) : IClassFixture<S
     }
 
     [Fact]
+    public async Task The_OpenAPI_document_describes_strings_as_strings()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var development = InEnvironment(Environments.Development);
+        using var client = development.CreateClient();
+
+        using var response = await client.GetAsync(OpenApiDocument, ct);
+        using var document = await response.ReadJsonAsync(ct);
+
+        // The converter that rejects U+0000 belongs in MVC's JSON options only. In the HTTP ones, which the generator
+        // reads, it would make every string any value ({}), and the frontend's generated types would lose them.
+        var item = document.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("SampleItemDto");
+        Assert.Equal("string", item.GetProperty("properties").GetProperty("name").GetProperty("type").GetString());
+    }
+
+    [Fact]
     public async Task The_OpenAPI_document_names_paging_query_parameters_in_camelCase()
     {
         var ct = TestContext.Current.CancellationToken;

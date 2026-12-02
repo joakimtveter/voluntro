@@ -37,6 +37,20 @@ public sealed class OrganizationPersistenceTests(PlatformDatabase database) : Da
         Assert.NotEqual(0u, read.Version);
     }
 
+    // EF builds the list itself when it loads the Organization, so this isn't covered by the domain's own test.
+    [Fact]
+    public async Task The_enabled_locales_of_a_loaded_Organization_cant_be_changed_through_the_list()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await SaveAsync<PlatformDbContext>(Organization.Create("Menigheten", null, Locale.Nb).Value);
+
+        await using var scope = CreateScope();
+        var read = await Db(scope).Organizations.SingleAsync(ct);
+
+        var list = Assert.IsAssignableFrom<IList<Locale>>(read.Localization.EnabledLocales);
+        Assert.Throws<NotSupportedException>(() => list[0] = Locale.En);
+    }
+
     // Written with SQL, because nothing in the domain sets these yet (#28): this proves which column each value object
     // reads, and that EF loads them through their private constructors.
     [Fact]

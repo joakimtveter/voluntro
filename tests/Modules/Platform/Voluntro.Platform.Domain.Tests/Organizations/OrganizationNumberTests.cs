@@ -7,8 +7,16 @@ public sealed class OrganizationNumberTests
     [Theory]
     [InlineData("923609016")]   // check digit 6
     [InlineData("910000020")]   // remainder 0 gives check digit 0
+    [InlineData("800000009")]   // the first digit may be 8 too
     public void A_number_with_a_valid_check_digit_is_accepted(string value) =>
         Assert.Equal(value, OrganizationNumber.Create(value).Value.Value);
+
+    [Theory]
+    [InlineData("000000000")]   // every check digit here is valid
+    [InlineData("100000008")]
+    [InlineData("700000001")]
+    public void A_number_not_starting_with_8_or_9_is_rejected(string value) =>
+        Assert.Equal(OrganizationErrors.OrganizationNumberInvalid, OrganizationNumber.Create(value).Error);
 
     [Theory]
     [InlineData("923 609 016")]

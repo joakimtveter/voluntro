@@ -55,14 +55,27 @@ public sealed class LocalizationTests
         Assert.Equal(timeZone, Localization.Create(Locale.Nb, [Locale.Nb], timeZone).Value.TimeZone);
 
     [Theory]
-    [InlineData("europe/oslo")]               // the lookup ignores case; the check doesn't
+    [InlineData("europe/oslo")]               // on macOS the lookup ignores case; the check doesn't
     [InlineData("EUROPE/OSLO")]
     [InlineData("W. Europe Standard Time")]   // a Windows ID resolves too, but isn't IANA
     [InlineData(" Europe/Oslo")]              // not trimmed
     [InlineData("Europe/Nowhere")]
+    [InlineData("posixrules")]                // files in the zoneinfo directory that aren't zones
+    [InlineData("Factory")]
     [InlineData("")]
     public void Anything_but_an_exact_IANA_time_zone_id_is_rejected(string timeZone) =>
         Assert.Equal(OrganizationErrors.TimeZoneInvalid, Localization.Create(Locale.Nb, [Locale.Nb], timeZone).Error);
+
+    // TimeZoneInfo caches zones by ID ignoring case. On macOS, whose file system ignores case, this lookup caches Tokyo
+    // under the wrong spelling, and the check mustn't depend on that. Tokyo, because no other test looks it up first.
+    [Fact]
+    public void A_lookup_in_another_casing_doesnt_change_what_is_accepted()
+    {
+        TimeZoneInfo.TryFindSystemTimeZoneById("asia/tokyo", out _);
+
+        Assert.Equal("Asia/Tokyo", Localization.Create(Locale.Nb, [Locale.Nb], "Asia/Tokyo").Value.TimeZone);
+        Assert.Equal(OrganizationErrors.TimeZoneInvalid, Localization.Create(Locale.Nb, [Locale.Nb], "asia/tokyo").Error);
+    }
 
     [Fact]
     public void Localizations_with_the_same_locales_are_equal_whatever_the_input_order()
@@ -85,7 +98,8 @@ public sealed class LocalizationTests
     {
         var localization = Localization.Create(Locale.Nb, [Locale.Nb], Oslo).Value;
 
+        // Not IsReadOnly: an array says true there, yet its elements can be replaced.
         var list = Assert.IsAssignableFrom<IList<Locale>>(localization.EnabledLocales);
-        Assert.True(list.IsReadOnly);
+        Assert.Throws<NotSupportedException>(() => list[0] = Locale.En);
     }
 }

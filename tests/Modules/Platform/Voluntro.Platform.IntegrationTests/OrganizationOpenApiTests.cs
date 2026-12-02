@@ -16,7 +16,9 @@ public sealed class OrganizationOpenApiTests
     public async Task The_Locale_schema_lists_the_supported_locale_codes()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var api = new VoluntroApiFactory().WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development));
+        // Disposing the derived factory doesn't dispose its parent, so each gets its own using.
+        await using var factory = new VoluntroApiFactory();
+        await using var api = factory.WithWebHostBuilder(builder => builder.UseEnvironment(Environments.Development));
         using var client = api.CreateClient();
 
         using var response = await client.GetAsync("/openapi/v1.json", ct);

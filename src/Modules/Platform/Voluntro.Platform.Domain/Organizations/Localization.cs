@@ -8,11 +8,12 @@ namespace Voluntro.Platform.Domain.Organizations;
 /// </summary>
 public sealed record Localization
 {
-    // Also the constructor EF materializes through, without calling Create.
+    // Also the constructor EF materializes through, without calling Create. EF passes the list it built (a List or an
+    // array), so it is copied and wrapped here: no caller can change the locales through a cast.
     private Localization(Locale defaultLocale, IReadOnlyList<Locale> enabledLocales, string timeZone)
     {
         DefaultLocale = defaultLocale;
-        EnabledLocales = enabledLocales;
+        EnabledLocales = new List<Locale>(enabledLocales).AsReadOnly();
         TimeZone = timeZone;
     }
 
@@ -63,7 +64,7 @@ public sealed record Localization
         }
 
         enabled.Sort();
-        return new Localization(defaultLocale, enabled.AsReadOnly(), timeZone);
+        return new Localization(defaultLocale, enabled, timeZone);
     }
 
     // A record compares the list by reference; two localizations are equal when their locales are. EnabledLocales is
@@ -87,12 +88,15 @@ public sealed record Localization
         return hash.ToHashCode();
     }
 
-    // The lookup ignores case on macOS and Linux alike but gives the canonical casing in tz.Id, so comparing it
-    // ordinally rejects other casings. A Windows ID resolves too, with HasIanaId false. IANA's backward-compatible
-    // links (Europe/Kiev) pass.
+    // The Windows ID is unused: the call asks ICU whether the IANA ID exists in exactly this casing, which also rejects
+    // files in the zoneinfo directory that aren't zones (posixrules, Factory). Not timeZone.Id == id: TimeZoneInfo
+    // caches zones by ID ignoring case, so on macOS, whose file system ignores case, a first lookup of europe/oslo
+    // caches the zone under that spelling and every later Europe/Oslo gets it back. ICU doesn't use that cache, and
+    // asking it first keeps wrong casings out of it. The lookup then confirms the host's tzdata can load the zone.
+    // IANA's backward-compatible links (Europe/Kiev) pass.
     private static bool IsIanaTimeZone(string id) =>
         id.Length > 0
+        && TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out _)
         && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var timeZone)
-        && timeZone.HasIanaId
-        && string.Equals(timeZone.Id, id, StringComparison.Ordinal);
+        && timeZone.HasIanaId;
 }

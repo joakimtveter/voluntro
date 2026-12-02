@@ -20,7 +20,7 @@ public static class OrganizationErrors
     public static readonly Error ShortNameTooLong = Error.Validation("platform.organization.short_name_too_long");
 
     public static readonly Error OrganizationNumberInvalid = Error.Validation(
-        "platform.organization.organization_number_invalid", "Not 9 digits with a valid mod-11 check digit.");
+        "platform.organization.organization_number_invalid", "Not 9 digits starting with 8 or 9, with a valid mod-11 check digit.");
 
     public static readonly Error EmailInvalid = Error.Validation(
         "platform.organization.email_invalid", "Not one '@' with text on both sides and no whitespace.");

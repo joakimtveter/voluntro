@@ -21,11 +21,19 @@ public static class JsonConventions
 
     /// <summary>
     /// Applies <see cref="Apply"/> to both of ASP.NET Core's JSON settings: MVC's (controllers) and the HTTP ones
-    /// (ProblemDetails outside MVC, and the OpenAPI document generator), so responses and the schema agree.
+    /// (ProblemDetails outside MVC, and the OpenAPI document generator), so responses and the schema agree. MVC's also
+    /// reject a request string containing U+0000 (<see cref="NulRejectingStringConverter"/>).
     /// </summary>
     public static IServiceCollection AddApiJsonConventions(this IServiceCollection services)
     {
-        services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(options => Apply(options.JsonSerializerOptions));
+        services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(options =>
+        {
+            Apply(options.JsonSerializerOptions);
+
+            // MVC's options only: they read the request bodies. The OpenAPI generator can't describe a custom
+            // converter, so in the HTTP options it would document every string as any value ({}).
+            options.JsonSerializerOptions.Converters.Add(new NulRejectingStringConverter());
+        });
         services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(options => Apply(options.SerializerOptions));
         return services;
     }

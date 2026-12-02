@@ -64,6 +64,18 @@ public sealed class ValidationTests(SampleDatabase database) : DatabaseTests(dat
         await AssertValidationErrorsAsync(response, ("customerName", ["invalid_value"]));
     }
 
+    // Postgres can't store U+0000 in text, so a validator that only checks length would let the save fail with a 500.
+    [Fact]
+    public async Task A_string_containing_a_nul_character_is_an_invalid_value()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var client = Api.CreateClient();
+
+        using var response = await client.PostAsync(Orders, Json("""{ "customerName": "Menig\u0000heten" }"""), ct);
+
+        await AssertValidationErrorsAsync(response, ("customerName", ["invalid_value"]));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("{")]

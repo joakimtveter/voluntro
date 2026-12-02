@@ -62,6 +62,7 @@ public sealed class Organization : AggregateRoot<OrganizationId>
     /// is always among them), and Norway's country and currency. Name and short name are trimmed; a whitespace-only
     /// short name counts as none.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The host can't load <c>Europe/Oslo</c> (no tzdata or no ICU).</exception>
     public static Result<Organization> Create(string name, string? shortName, Locale defaultLocale)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -86,6 +87,14 @@ public sealed class Organization : AggregateRoot<OrganizationId>
         var localization = Localization.Create(defaultLocale, Locales.Supported, OsloTimeZone);
         if (localization.IsFailure)
         {
+            // The time zone is a constant, so a host that rejects it lacks tzdata or ICU: a deployment fault the client
+            // can't fix, not a validation error.
+            if (localization.Error == OrganizationErrors.TimeZoneInvalid)
+            {
+                throw new InvalidOperationException(
+                    $"This host can't load the time zone {OsloTimeZone}. The API needs the tzdata package and ICU (no invariant globalization).");
+            }
+
             return localization.Error;
         }
 
