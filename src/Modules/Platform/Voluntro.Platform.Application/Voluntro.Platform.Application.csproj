@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- IPlatformDbContext exposes DbSets: handlers use EF Core directly, with no repositories (ADR-0010). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Voluntro.BuildingBlocks.Application\Voluntro.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Voluntro.Platform.Domain\Voluntro.Platform.Domain.csproj" />
+    <ProjectReference Include="..\Voluntro.Platform.Contracts\Voluntro.Platform.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

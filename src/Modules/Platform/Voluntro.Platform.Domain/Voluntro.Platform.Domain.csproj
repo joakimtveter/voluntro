@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Organization aggregate and its value objects. SharedKernel only: no packages (enforced by the
+       architecture tests). -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Voluntro.SharedKernel\Voluntro.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

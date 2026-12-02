@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Platform's handlers through the decorated pipeline, its endpoints and its mapping, against a real Postgres:
+       the API as production composes it (ModuleList.All), hosted by Voluntro.Testing. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Voluntro.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Voluntro.Testing\Voluntro.Testing.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Platform\Voluntro.Platform.Infrastructure\Voluntro.Platform.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,4 +1,5 @@
 using Voluntro.BuildingBlocks.Infrastructure;
+using Voluntro.Platform.Infrastructure;
 
 namespace Voluntro.Composition;
 
@@ -11,7 +12,10 @@ public static class ModuleList
 {
     /// <summary>
     /// New instances on every call: each host, and each in-memory API a test starts, gets modules of its own.
-    /// Platform, Identity, ... are added as they are built.
+    /// Identity, Membership, ... are added as they are built.
     /// </summary>
-    public static IReadOnlyList<IModule> All => [];
+    public static IReadOnlyList<IModule> All =>
+    [
+        new PlatformModule(),
+    ];
 }
