@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Voluntro.BuildingBlocks.Infrastructure;
 using Voluntro.BuildingBlocks.Infrastructure.Persistence;
 using Voluntro.Platform.Application;
+using Voluntro.Platform.Application.Organizations;
+using Voluntro.Platform.Domain.Organizations;
 using Voluntro.Platform.Infrastructure.Persistence;
 
 namespace Voluntro.Platform.Infrastructure;
@@ -26,5 +28,8 @@ public sealed class PlatformModule : IModule
     {
         services.AddModuleDbContext<PlatformDbContext>();
         services.AddScoped<IPlatformDbContext>(provider => provider.GetRequiredService<PlatformDbContext>());
+
+        services.AddHandlers<PlatformDbContext>()
+            .AddValidated<CreateOrganization, OrganizationId, CreateOrganizationHandler, CreateOrganizationValidator>();
     }
 }
