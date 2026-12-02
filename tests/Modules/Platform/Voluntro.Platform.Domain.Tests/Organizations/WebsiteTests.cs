@@ -34,6 +34,8 @@ public sealed class WebsiteTests
     [InlineData("https://example.no/\u0001")]
     [InlineData("https://exa\u200Bmple.no")]     // zero-width space: a format character, not whitespace
     [InlineData("https://example.no/\u202Etxt")] // right-to-left override
+    [InlineData("https://exa\U000E0041mple.no")] // a tag character: a format character outside the BMP, in the host
+    [InlineData("https://example.no/\U0001BCA0")] // U+1BCA0 shorthand format letter overlap: also Cf, outside the BMP
     [InlineData("https://kirke.no@example.com")] // user info: the host is example.com
     [InlineData("https://user:pw@example.no")]
     public void Anything_else_is_rejected(string value) =>

@@ -24,8 +24,17 @@ public sealed class EmailTests
     [InlineData("post@")]
     [InlineData("post @example.no")]
     [InlineData("post@exa\tmple.no")]
+    [InlineData("post@example.no\u0007")]        // a control character
+    [InlineData("post@exa\u200Bmple.no")]        // zero-width space: a format character, not whitespace
+    [InlineData("post@\u202Eon.elpmaxe")]        // right-to-left override: displayed as post@example.no
+    [InlineData("post@exa\U000E0041mple.no")]    // a tag character: a format character outside the BMP
     public void Anything_else_is_rejected(string value) =>
         Assert.Equal(OrganizationErrors.EmailInvalid, Email.Create(value).Error);
+
+    // Not an InlineData case: an attribute stores its strings as UTF-8, which can't hold a lone surrogate.
+    [Fact]
+    public void A_lone_surrogate_is_rejected() =>
+        Assert.Equal(OrganizationErrors.EmailInvalid, Email.Create("post@example.no\uD800").Error);
 
     [Fact]
     public void A_value_at_the_limit_is_accepted() => Assert.True(Email.Create(OfLength(Email.MaxLength)).IsSuccess);

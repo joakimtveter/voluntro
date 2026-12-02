@@ -3,8 +3,9 @@ using Voluntro.SharedKernel;
 namespace Voluntro.Platform.Domain.Organizations;
 
 /// <summary>
-/// An email address, checked only for its shape: one <c>@</c> with text on both sides, and no whitespace. Whether it
-/// receives mail is not checked. The shape Identity will reuse.
+/// An email address, checked only for its shape: one <c>@</c> with text on both sides, and no whitespace, control
+/// character or invisible format character, which would let a displayed address differ from where mail goes. Whether
+/// it receives mail is not checked. The shape Identity will reuse.
 /// </summary>
 public sealed record Email
 {
@@ -33,7 +34,7 @@ public sealed record Email
         var valid = at > 0
             && at < trimmed.Length - 1
             && trimmed.IndexOf('@', at + 1) < 0
-            && !trimmed.Any(char.IsWhiteSpace);
+            && !Text.HasHiddenCharacter(trimmed);
 
         return valid ? new Email(trimmed) : OrganizationErrors.EmailInvalid;
     }
