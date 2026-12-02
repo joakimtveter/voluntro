@@ -325,6 +325,7 @@ Built in M1.2 without Setup, which needs Users and therefore Identity; Setup is 
 - **Mapping**: value objects are complex types ([ADR-0015](../adr/0015-value-objects-are-ef-complex-types.md)). Single-value ones get explicit column names (`organization_number`, `contact_email`, `contact_phone`, `website`) instead of EF's `…_value`. What the EF 11 spike (2026-12-01) showed:
   - A nullable property (`Address?`) is an optional complex type with no configuration; with at least one required part it loads back as `null`, and setting it to `null` clears its columns.
   - A complex type holding complex types (`ContactDetails`) needs a private parameterless constructor: EF binds constructor parameters only to scalar properties.
+  - A value object's properties are `{ get; private init; }`, not get-only. EF doesn't map a get-only property by convention, so it can't bind the private constructor that bypasses `Create` (found while building the domain in #27). `private init` still keeps `with` from changing them outside the type.
   - The enum-as-text convention doesn't reach a primitive collection's elements: without `PrimitiveCollection(l => l.EnabledLocales).ElementType(e => e.HasConversion<string>())` the column is `integer[]`.
   - Replacing a value object with an equal one (a new list with the same locales) is not a change; a different one writes the row and changes `Version`.
   - The singleton holds: a second row through EF fails with `23505` on `ix_organization_singleton`, a raw `singleton = 2` with `23514` on `ck_organization_singleton`.
