@@ -13,8 +13,8 @@ using Voluntro.Platform.Infrastructure.Persistence;
 namespace Voluntro.Platform.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(PlatformDbContext))]
-[Migration("20261202104329_InitialCreate")]
-partial class _20261202104329_InitialCreate
+[Migration("20261202124202_InitialCreate")]
+partial class _20261202124202_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -185,7 +185,8 @@ partial class _20261202104329_InitialCreate
                             {
                                 b2.Property<string>("Value")
                                     .IsRequired()
-                                    .HasColumnType("text")
+                                    .HasMaxLength(254)
+                                    .HasColumnType("character varying(254)")
                                     .HasColumnName("contact_email");
                             });
 
@@ -232,7 +233,8 @@ partial class _20261202104329_InitialCreate
                     {
                         b1.Property<string>("Value")
                             .IsRequired()
-                            .HasColumnType("text")
+                            .HasMaxLength(2000)
+                            .HasColumnType("character varying(2000)")
                             .HasColumnName("website");
                     });
 

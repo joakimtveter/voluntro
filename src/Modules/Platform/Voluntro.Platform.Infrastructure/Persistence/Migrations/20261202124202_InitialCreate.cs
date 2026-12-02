@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Voluntro.Platform.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202104329_InitialCreate : Migration
+public partial class _20261202124202_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -43,13 +43,13 @@ public partial class _20261202104329_InitialCreate : Migration
                 address_city = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                 address_postal_code = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: true),
                 address_street = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
-                contact_email = table.Column<string>(type: "text", nullable: true),
+                contact_email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
                 contact_phone = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
                 localization_default_locale = table.Column<string>(type: "text", nullable: false),
                 localization_enabled_locales = table.Column<string[]>(type: "text[]", nullable: false),
                 localization_time_zone = table.Column<string>(type: "text", nullable: false),
                 organization_number = table.Column<string>(type: "character varying(9)", maxLength: 9, nullable: true),
-                website = table.Column<string>(type: "text", nullable: true),
+                website = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                 xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_by = table.Column<Guid>(type: "uuid", nullable: false),

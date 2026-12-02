@@ -36,15 +36,17 @@ public sealed class AddressTests
     }
 
     [Theory]
+    [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void A_street_without_postal_code_is_rejected(string postalCode) =>
+    public void A_street_without_postal_code_is_rejected(string? postalCode) =>
         Assert.Equal(OrganizationErrors.AddressPostalCodeRequired, Address.Create(null, "Kirkegata 1", postalCode, "Oslo").Error);
 
     [Theory]
+    [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void A_postal_code_without_city_is_rejected(string city) =>
+    public void A_postal_code_without_city_is_rejected(string? city) =>
         Assert.Equal(OrganizationErrors.AddressCityRequired, Address.Create(null, null, "0150", city).Error);
 
     [Theory]

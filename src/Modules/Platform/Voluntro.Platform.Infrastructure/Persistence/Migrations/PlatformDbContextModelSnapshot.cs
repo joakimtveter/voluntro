@@ -17,7 +17,7 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202104329_InitialCreate";
+    public override string LastMigrationId => "20261202124202_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -187,7 +187,8 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                             {
                                 b2.Property<string>("Value")
                                     .IsRequired()
-                                    .HasColumnType("text")
+                                    .HasMaxLength(254)
+                                    .HasColumnType("character varying(254)")
                                     .HasColumnName("contact_email");
                             });
 
@@ -234,7 +235,8 @@ partial class PlatformDbContextModelSnapshot : ModelSnapshot
                     {
                         b1.Property<string>("Value")
                             .IsRequired()
-                            .HasColumnType("text")
+                            .HasMaxLength(2000)
+                            .HasColumnType("character varying(2000)")
                             .HasColumnName("website");
                     });
 

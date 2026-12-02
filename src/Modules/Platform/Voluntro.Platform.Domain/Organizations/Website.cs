@@ -8,21 +8,36 @@ namespace Voluntro.Platform.Domain.Organizations;
 /// </summary>
 public sealed record Website
 {
+    /// <summary>The longest URL every mainstream browser handles.</summary>
+    public const int MaxLength = 2000;
+
     // Also the constructor EF materializes through, without calling Create.
     private Website(string value) => Value = value;
 
     public string Value { get; private init; }
 
-    /// <summary>Trims the value, then requires an absolute URI with the <c>http</c> or <c>https</c> scheme.</summary>
+    /// <summary>
+    /// Trims the value, then requires an absolute URI with the <c>http</c> or <c>https</c> scheme, written out as
+    /// <c>scheme://</c>, with no whitespace, control character or backslash.
+    /// </summary>
     public static Result<Website> Create(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
 
         var trimmed = value.Trim();
 
-        // Uri.Scheme is always lowercase, so "HTTPS://…" passes too; the value is still stored as entered.
+        if (trimmed.Length > MaxLength)
+        {
+            return OrganizationErrors.WebsiteTooLong;
+        }
+
+        // Uri.TryCreate is lenient: it accepts "http:example.no" and "https://example.no\om-oss" and normalizes them
+        // internally. The value is stored as entered, so it must already be in the form a browser reads as absolute.
+        // Uri.Scheme is always lowercase, so "HTTPS://…" passes too.
         var valid = Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && trimmed.StartsWith(uri.Scheme + Uri.SchemeDelimiter, StringComparison.OrdinalIgnoreCase)
+            && !trimmed.Any(c => c == '\\' || char.IsWhiteSpace(c) || char.IsControl(c));
 
         return valid ? new Website(trimmed) : OrganizationErrors.WebsiteInvalid;
     }

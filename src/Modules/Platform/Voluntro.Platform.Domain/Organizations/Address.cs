@@ -33,13 +33,11 @@ public sealed record Address
     public string City { get; private init; }
 
     /// <summary>
-    /// Trims every part; a whitespace-only part counts as missing. Postal code and city are required.
+    /// Trims every part; a null or whitespace-only part counts as missing. Postal code and city are required, and a
+    /// missing one is an error, not an exception: a request that leaves it out binds it as null.
     /// </summary>
-    public static Result<Address> Create(string? careOf, string? street, string postalCode, string city)
+    public static Result<Address> Create(string? careOf, string? street, string? postalCode, string? city)
     {
-        ArgumentNullException.ThrowIfNull(postalCode);
-        ArgumentNullException.ThrowIfNull(city);
-
         var trimmedCareOf = Text.TrimToNull(careOf);
         var trimmedStreet = Text.TrimToNull(street);
         var trimmedPostalCode = Text.TrimToNull(postalCode);

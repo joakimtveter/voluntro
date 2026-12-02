@@ -26,6 +26,24 @@ public sealed class WebsiteTests
     [InlineData("mailto:post@example.no")]
     [InlineData("file:///etc/passwd")]
     [InlineData("javascript:alert(1)")]
+    [InlineData("http:example.no")]              // Uri.TryCreate accepts it, a browser reads it as relative
+    [InlineData("http:/example.no")]
+    [InlineData("https://example.no\\om-oss")]   // Uri.TryCreate turns the backslash into '/'
+    [InlineData("https://example.no/om oss")]
+    [InlineData("https://example.no/\u0001")]
     public void Anything_else_is_rejected(string value) =>
         Assert.Equal(OrganizationErrors.WebsiteInvalid, Website.Create(value).Error);
+
+    [Fact]
+    public void A_value_at_the_limit_is_accepted() => Assert.True(Website.Create(OfLength(Website.MaxLength)).IsSuccess);
+
+    [Fact]
+    public void A_value_over_the_limit_is_rejected() =>
+        Assert.Equal(OrganizationErrors.WebsiteTooLong, Website.Create(OfLength(Website.MaxLength + 1)).Error);
+
+    private static string OfLength(int length)
+    {
+        const string prefix = "https://example.no/";
+        return prefix + new string('a', length - prefix.Length);
+    }
 }

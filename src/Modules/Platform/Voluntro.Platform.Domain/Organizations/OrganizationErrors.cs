@@ -22,6 +22,8 @@ public static class OrganizationErrors
     public static readonly Error OrganizationNumberInvalid = Error.Validation(
         "platform.organization.organization_number_invalid", "Not 9 digits starting with 8 or 9, with a valid mod-11 check digit.");
 
+    public static readonly Error EmailTooLong = Error.Validation("platform.organization.email_too_long");
+
     public static readonly Error EmailInvalid = Error.Validation(
         "platform.organization.email_invalid", "Not one '@' with text on both sides and no whitespace.");
 
@@ -30,8 +32,10 @@ public static class OrganizationErrors
     public static readonly Error PhoneInvalid = Error.Validation(
         "platform.organization.phone_invalid", "Only digits, spaces, '+', '-', '(' and ')' are allowed, with at least one digit.");
 
+    public static readonly Error WebsiteTooLong = Error.Validation("platform.organization.website_too_long");
+
     public static readonly Error WebsiteInvalid = Error.Validation(
-        "platform.organization.website_invalid", "Not an absolute http or https URI.");
+        "platform.organization.website_invalid", "Not an absolute http or https URI written as scheme://, with no whitespace or backslash.");
 
     public static readonly Error AddressCareOfTooLong = Error.Validation("platform.organization.address_care_of_too_long");
 

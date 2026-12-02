@@ -36,13 +36,13 @@ public sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organiz
         builder.ComplexProperty(organization => organization.ContactDetails, contact =>
         {
             contact.ComplexProperty(c => c.Email, email => email
-                .Property(e => e.Value).HasColumnName("contact_email"));
+                .Property(e => e.Value).HasColumnName("contact_email").HasMaxLength(Email.MaxLength));
             contact.ComplexProperty(c => c.Phone, phone => phone
                 .Property(p => p.Value).HasColumnName("contact_phone").HasMaxLength(Phone.MaxLength));
         });
 
         builder.ComplexProperty(organization => organization.Website, website => website
-            .Property(w => w.Value).HasColumnName("website"));
+            .Property(w => w.Value).HasColumnName("website").HasMaxLength(Website.MaxLength));
 
         builder.ComplexProperty(organization => organization.Address, address =>
         {

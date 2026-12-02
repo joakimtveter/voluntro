@@ -8,17 +8,26 @@ namespace Voluntro.Platform.Domain.Organizations;
 /// </summary>
 public sealed record Email
 {
+    /// <summary>The longest address SMTP can deliver to (RFC 5321).</summary>
+    public const int MaxLength = 254;
+
     // Also the constructor EF materializes through, without calling Create.
     private Email(string value) => Value = value;
 
     public string Value { get; private init; }
 
-    /// <summary>Trims the value, then checks its shape.</summary>
+    /// <summary>Trims the value, then checks its length and shape.</summary>
     public static Result<Email> Create(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
 
         var trimmed = value.Trim();
+
+        if (trimmed.Length > MaxLength)
+        {
+            return OrganizationErrors.EmailTooLong;
+        }
+
         var at = trimmed.IndexOf('@', StringComparison.Ordinal);
 
         var valid = at > 0
