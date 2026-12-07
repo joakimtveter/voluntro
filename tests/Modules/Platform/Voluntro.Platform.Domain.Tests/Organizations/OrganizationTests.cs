@@ -4,6 +4,17 @@ namespace Voluntro.Platform.Domain.Tests.Organizations;
 
 public sealed class OrganizationTests
 {
+    // A complete profile for the ChangeProfile tests. Value objects are immutable, so every test can share these
+    // instances; each test still gets its own Organization from OrganizationWithFullProfile.
+    private const string KlippenName = "Pinsemenigheten Klippen";
+    private const string KlippenShortName = "Klippen Sandnes";
+    private static readonly OrganizationNumber klippenOrganizationNumber = OrganizationNumber.Create("971491272").Value;
+    private static readonly ContactDetails KlippenContactDetails = new(
+        Email.Create("post@klippen.net").Value,
+        Phone.Create("+47 51 60 19 60").Value);
+    private static readonly Website KlippenWebsite = Website.Create("https://klippen.net").Value;
+    private static readonly Address KlippenAddress = Address.Create(null, "Eidsvollgata 20", "4319", "Sandnes").Value;
+
     [Fact]
     public void Create_sets_the_name_short_name_and_default_locale()
     {
@@ -108,28 +119,101 @@ public sealed class OrganizationTests
     [Fact]
     public void ChangeProfile_replaces_every_profile_field()
     {
-        var organization = Organization.Create("Klippen Sandnes", "Klippen", Locale.Nb).Value;
-        var organizationNumber = OrganizationNumber.Create("971491272").Value;
-        var contactDetails = new ContactDetails(
-            Email.Create("post@klippen.net").Value,
-            Phone.Create("+47 22 00 00 00").Value);
-        var website = Website.Create("https://klippen.net").Value;
-        var address = Address.Create(null, "Eidsvollgata 20", "4319", "Sandnes").Value;
+        var organization = Organization.Create("Klippen", null, Locale.Nb).Value;
 
         var result = organization.ChangeProfile(
-            "Pinsemenigheten Klippen",
-            "Klippen Sandnes",
-            organizationNumber,
-            contactDetails,
-            website,
-            address);
+            KlippenName,
+            KlippenShortName,
+            klippenOrganizationNumber,
+            KlippenContactDetails,
+            KlippenWebsite,
+            KlippenAddress);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("Pinsemenigheten Klippen", organization.Name);
-        Assert.Equal("Klippen Sandnes", organization.ShortName);
-        Assert.Equal(organizationNumber, organization.OrganizationNumber);
-        Assert.Equal(contactDetails, organization.ContactDetails);
-        Assert.Equal(website, organization.Website);
-        Assert.Equal(address, organization.Address);
+        Assert.Equal(KlippenName, organization.Name);
+        Assert.Equal(KlippenShortName, organization.ShortName);
+        Assert.Equal(klippenOrganizationNumber, organization.OrganizationNumber);
+        Assert.Equal(KlippenContactDetails, organization.ContactDetails);
+        Assert.Equal(KlippenWebsite, organization.Website);
+        Assert.Equal(KlippenAddress, organization.Address);
+    }
+
+    [Fact]
+    public void Rejected_ChangeProfile_leaves_the_profile_as_is()
+    {
+        var organization = OrganizationWithFullProfile();
+
+        var result = organization.ChangeProfile(
+            "   ",
+            "Nytt kortnavn",
+            null,
+            ContactDetails.None,
+            null,
+            Address.Create(null, null, "0150", "Oslo").Value);
+
+        Assert.Equal(OrganizationErrors.NameRequired, result.Error);
+        Assert.Equal(KlippenName, organization.Name);
+        Assert.Equal(KlippenShortName, organization.ShortName);
+        Assert.Equal(klippenOrganizationNumber, organization.OrganizationNumber);
+        Assert.Equal(KlippenContactDetails, organization.ContactDetails);
+        Assert.Equal(KlippenWebsite, organization.Website);
+        Assert.Equal(KlippenAddress, organization.Address);
+    }
+
+    [Fact]
+    public void ChangeProfile_clears_fields_given_null()
+    {
+        var organization = OrganizationWithFullProfile();
+
+        var result = organization.ChangeProfile(
+            KlippenName,
+            null,
+            null,
+            ContactDetails.None,
+            null,
+            null
+        );
+
+        Assert.True(result.IsSuccess);
+        Assert.Null(organization.ShortName);
+        Assert.Equal(KlippenName, organization.Name);
+        Assert.Null(organization.OrganizationNumber);
+        Assert.Equal(ContactDetails.None, organization.ContactDetails);
+        Assert.Null(organization.Website);
+        Assert.Null(organization.Address);
+    }
+
+    [Fact]
+    public void ChangeProfile_trims_the_name_and_short_name()
+    {
+        var organization = OrganizationWithFullProfile();
+
+        var result = organization.ChangeProfile(
+            "New Name ",
+            " New Shortname",
+            organization.OrganizationNumber,
+            organization.ContactDetails,
+            organization.Website,
+            organization.Address);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("New Name", organization.Name);
+        Assert.Equal("New Shortname", organization.ShortName);
+    }
+
+    /// <summary>A new Organization with every profile field set to the Klippen values above.</summary>
+    private static Organization OrganizationWithFullProfile()
+    {
+        var organization = Organization.Create("Klippen", null, Locale.Nb).Value;
+
+        Assert.True(organization.ChangeProfile(
+            KlippenName,
+            KlippenShortName,
+            klippenOrganizationNumber,
+            KlippenContactDetails,
+            KlippenWebsite,
+            KlippenAddress).IsSuccess);
+
+        return organization;
     }
 }
