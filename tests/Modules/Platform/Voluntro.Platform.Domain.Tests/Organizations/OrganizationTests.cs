@@ -104,4 +104,32 @@ public sealed class OrganizationTests
         Assert.All(
             typeof(OrganizationErrors).GetFields().Select(field => (Voluntro.SharedKernel.Error)field.GetValue(null)!),
             error => Assert.StartsWith("platform.organization.", error.Code, StringComparison.Ordinal));
+
+    [Fact]
+    public void ChangeProfile_replaces_every_profile_field()
+    {
+        var organization = Organization.Create("Klippen Sandnes", "Klippen", Locale.Nb).Value;
+        var organizationNumber = OrganizationNumber.Create("971491272").Value;
+        var contactDetails = new ContactDetails(
+            Email.Create("post@klippen.net").Value,
+            Phone.Create("+47 22 00 00 00").Value);
+        var website = Website.Create("https://klippen.net").Value;
+        var address = Address.Create(null, "Eidsvollgata 20", "4319", "Sandnes").Value;
+
+        var result = organization.ChangeProfile(
+            "Pinsemenigheten Klippen",
+            "Klippen Sandnes",
+            organizationNumber,
+            contactDetails,
+            website,
+            address);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Pinsemenigheten Klippen", organization.Name);
+        Assert.Equal("Klippen Sandnes", organization.ShortName);
+        Assert.Equal(organizationNumber, organization.OrganizationNumber);
+        Assert.Equal(contactDetails, organization.ContactDetails);
+        Assert.Equal(website, organization.Website);
+        Assert.Equal(address, organization.Address);
+    }
 }

@@ -67,6 +67,65 @@ public sealed class Organization : AggregateRoot<OrganizationId>
     {
         ArgumentNullException.ThrowIfNull(name);
 
+        var names = CheckNames(name, shortName);
+        if (names.IsFailure)
+        {
+            return names.Error;
+        }
+
+        var localization = Localization.Create(defaultLocale, Locales.Supported, OsloTimeZone);
+        if (localization.IsFailure)
+        {
+            // The time zone is a constant, so a host that rejects it lacks tzdata or ICU: a deployment fault the client
+            // can't fix, not a validation error.
+            if (localization.Error == OrganizationErrors.TimeZoneInvalid)
+            {
+                throw new InvalidOperationException(
+                    $"This host can't load the time zone {OsloTimeZone}. The API needs the tzdata package and ICU (no invariant globalization).");
+            }
+
+            return localization.Error;
+        }
+
+        var (trimmedName, trimmedShortName) = names.Value;
+        return new Organization(OrganizationId.New(), trimmedName, trimmedShortName, localization.Value);
+    }
+
+    /// <summary>
+    /// Replaces the whole profile, as the profile settings page saves it: a <see langword="null"/> field clears it, and
+    /// no contact details is <see cref="ContactDetails.None"/>. Name and short name follow the same rules as in
+    /// <see cref="Create"/>. On failure nothing changes.
+    /// </summary>
+    public Result ChangeProfile(
+        string name,
+        string? shortName,
+        OrganizationNumber? organizationNumber,
+        ContactDetails contactDetails,
+        Website? website,
+        Address? address)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(contactDetails);
+
+        // Check everything before changing anything, so a failure leaves the profile as it was.
+        var names = CheckNames(name, shortName);
+        if (names.IsFailure)
+        {
+            return names.Error;
+        }
+
+        (Name, ShortName) = names.Value;
+        OrganizationNumber = organizationNumber;
+        ContactDetails = contactDetails;
+        Website = website;
+        Address = address;
+
+        return Result.Success();
+    }
+
+    // The name rules Create and ChangeProfile share: both trimmed, the name required, a whitespace-only short name none.
+    private static Result<(string Name, string? ShortName)> CheckNames(string name, string? shortName)
+    {
         var trimmedName = Text.TrimToNull(name);
         if (trimmedName is null)
         {
@@ -84,20 +143,6 @@ public sealed class Organization : AggregateRoot<OrganizationId>
             return OrganizationErrors.ShortNameTooLong;
         }
 
-        var localization = Localization.Create(defaultLocale, Locales.Supported, OsloTimeZone);
-        if (localization.IsFailure)
-        {
-            // The time zone is a constant, so a host that rejects it lacks tzdata or ICU: a deployment fault the client
-            // can't fix, not a validation error.
-            if (localization.Error == OrganizationErrors.TimeZoneInvalid)
-            {
-                throw new InvalidOperationException(
-                    $"This host can't load the time zone {OsloTimeZone}. The API needs the tzdata package and ICU (no invariant globalization).");
-            }
-
-            return localization.Error;
-        }
-
-        return new Organization(OrganizationId.New(), trimmedName, trimmedShortName, localization.Value);
+        return (trimmedName, trimmedShortName);
     }
 }
