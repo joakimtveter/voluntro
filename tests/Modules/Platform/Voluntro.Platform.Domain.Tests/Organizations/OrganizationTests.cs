@@ -8,7 +8,7 @@ public sealed class OrganizationTests
     // instances; each test still gets its own Organization from OrganizationWithFullProfile.
     private const string KlippenName = "Pinsemenigheten Klippen";
     private const string KlippenShortName = "Klippen Sandnes";
-    private static readonly OrganizationNumber klippenOrganizationNumber = OrganizationNumber.Create("971491272").Value;
+    private static readonly OrganizationNumber KlippenOrganizationNumber = OrganizationNumber.Create("971491272").Value;
     private static readonly ContactDetails KlippenContactDetails = new(
         Email.Create("post@klippen.net").Value,
         Phone.Create("+47 51 60 19 60").Value);
@@ -124,7 +124,7 @@ public sealed class OrganizationTests
         var result = organization.ChangeProfile(
             KlippenName,
             KlippenShortName,
-            klippenOrganizationNumber,
+            KlippenOrganizationNumber,
             KlippenContactDetails,
             KlippenWebsite,
             KlippenAddress);
@@ -132,7 +132,7 @@ public sealed class OrganizationTests
         Assert.True(result.IsSuccess);
         Assert.Equal(KlippenName, organization.Name);
         Assert.Equal(KlippenShortName, organization.ShortName);
-        Assert.Equal(klippenOrganizationNumber, organization.OrganizationNumber);
+        Assert.Equal(KlippenOrganizationNumber, organization.OrganizationNumber);
         Assert.Equal(KlippenContactDetails, organization.ContactDetails);
         Assert.Equal(KlippenWebsite, organization.Website);
         Assert.Equal(KlippenAddress, organization.Address);
@@ -154,7 +154,7 @@ public sealed class OrganizationTests
         Assert.Equal(OrganizationErrors.NameRequired, result.Error);
         Assert.Equal(KlippenName, organization.Name);
         Assert.Equal(KlippenShortName, organization.ShortName);
-        Assert.Equal(klippenOrganizationNumber, organization.OrganizationNumber);
+        Assert.Equal(KlippenOrganizationNumber, organization.OrganizationNumber);
         Assert.Equal(KlippenContactDetails, organization.ContactDetails);
         Assert.Equal(KlippenWebsite, organization.Website);
         Assert.Equal(KlippenAddress, organization.Address);
@@ -166,12 +166,12 @@ public sealed class OrganizationTests
         var organization = OrganizationWithFullProfile();
 
         var result = organization.ChangeProfile(
-            KlippenName,
-            null,
-            null,
-            ContactDetails.None,
-            null,
-            null
+            name: KlippenName,
+            shortName: null,
+            organizationNumber: null,
+            contactDetails: ContactDetails.None,
+            website: null,
+            address: null
         );
 
         Assert.True(result.IsSuccess);
@@ -234,7 +234,6 @@ public sealed class OrganizationTests
             organization.Address);
 
         Assert.Equal(OrganizationErrors.NameTooLong, result.Error);
-
     }
 
     [Fact]
@@ -281,7 +280,7 @@ public sealed class OrganizationTests
         Assert.True(organization.ChangeProfile(
             KlippenName,
             KlippenShortName,
-            klippenOrganizationNumber,
+            KlippenOrganizationNumber,
             KlippenContactDetails,
             KlippenWebsite,
             KlippenAddress).IsSuccess);
