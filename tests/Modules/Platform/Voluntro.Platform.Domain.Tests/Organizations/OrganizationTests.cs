@@ -201,6 +201,78 @@ public sealed class OrganizationTests
         Assert.Equal("New Shortname", organization.ShortName);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t\n")]
+    public void ChangeProfile_rejects_a_white_space_only_name(string newName)
+    {
+        var organization = OrganizationWithFullProfile();
+
+        var result = organization.ChangeProfile(
+            newName,
+            organization.ShortName,
+            organization.OrganizationNumber,
+            organization.ContactDetails,
+            organization.Website,
+            organization.Address);
+
+        Assert.Equal(OrganizationErrors.NameRequired, result.Error);
+    }
+
+    [Fact]
+    public void ChangeProfile_rejects_name_longer_than_max_length()
+    {
+        var organization = OrganizationWithFullProfile();
+
+        var result = organization.ChangeProfile(
+            new string('n', Organization.NameMaxLength + 1),
+            organization.ShortName,
+            organization.OrganizationNumber,
+            organization.ContactDetails,
+            organization.Website,
+            organization.Address);
+
+        Assert.Equal(OrganizationErrors.NameTooLong, result.Error);
+
+    }
+
+    [Fact]
+    public void ChangeProfile_rejects_shortname_longer_than_max_length()
+    {
+        var organization = OrganizationWithFullProfile();
+
+        var result = organization.ChangeProfile(
+            organization.Name,
+            new string('s', Organization.ShortNameMaxLength + 1),
+            organization.OrganizationNumber,
+            organization.ContactDetails,
+            organization.Website,
+            organization.Address);
+
+        Assert.Equal(OrganizationErrors.ShortNameTooLong, result.Error);
+    }
+
+    [Fact]
+    public void ChangeProfile_leaves_localization_country_and_currency_alone()
+    {
+        var organization = OrganizationWithFullProfile();
+        var localizationBefore = organization.Localization;
+
+        var result = organization.ChangeProfile(
+            "Klippen menighet",
+            organization.ShortName,
+            organization.OrganizationNumber,
+            organization.ContactDetails,
+            organization.Website,
+            organization.Address);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(localizationBefore, organization.Localization);
+        Assert.Equal("NO", organization.Country);
+        Assert.Equal("NOK", organization.Currency);
+    }
+
     /// <summary>A new Organization with every profile field set to the Klippen values above.</summary>
     private static Organization OrganizationWithFullProfile()
     {
