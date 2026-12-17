@@ -21,23 +21,7 @@ public sealed class CreateOrganizationValidator : IValidator<CreateOrganization>
 
         var errors = new List<FieldError>();
 
-        // Declared non-nullable, but a client can still leave it out. Whitespace-only counts as missing, and the limit
-        // applies after trimming, as in the domain.
-        var name = instance.Name?.Trim();
-        if (string.IsNullOrEmpty(name))
-        {
-            errors.Add(new FieldError("name", FieldErrorCodes.Required));
-        }
-        else if (name.Length > Organization.NameMaxLength)
-        {
-            errors.Add(new FieldError("name", FieldErrorCodes.TooLong));
-        }
-
-        // Optional: whitespace-only is simply none.
-        if (instance.ShortName?.Trim().Length > Organization.ShortNameMaxLength)
-        {
-            errors.Add(new FieldError("shortName", FieldErrorCodes.TooLong));
-        }
+        errors.AddNameErrors(instance.Name, instance.ShortName);
 
         if (instance.DefaultLocale is not { } defaultLocale)
         {
