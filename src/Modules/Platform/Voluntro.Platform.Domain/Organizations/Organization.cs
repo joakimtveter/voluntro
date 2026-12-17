@@ -123,6 +123,17 @@ public sealed class Organization : AggregateRoot<OrganizationId>
         return Result.Success();
     }
 
+    /// <summary>
+    /// Replaces the whole localization, as the localization settings page saves it. Can't fail: a
+    /// <see cref="Organizations.Localization"/> is valid once <see cref="Localization.Create"/> has built it.
+    /// </summary>
+    public void ChangeLocalization(Localization localization)
+    {
+        ArgumentNullException.ThrowIfNull(localization);
+
+        Localization = localization;
+    }
+
     // The name rules Create and ChangeProfile share: both trimmed, the name required, a whitespace-only short name none.
     private static Result<(string Name, string? ShortName)> CheckNames(string name, string? shortName)
     {
