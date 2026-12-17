@@ -272,6 +272,35 @@ public sealed class OrganizationTests
         Assert.Equal("NOK", organization.Currency);
     }
 
+    [Fact]
+    public void ChangeLocalization_replaces_the_localization()
+    {
+        // Create gives Nb, [Nb, En] and Europe/Oslo; differ in all three parts, so dropping any one of them fails.
+        var organization = Organization.Create("Klippen", null, Locale.Nb).Value;
+        var localization = Localization.Create(Locale.En, [Locale.En], "Europe/London").Value;
+
+        organization.ChangeLocalization(localization);
+
+        Assert.Equal(localization, organization.Localization);
+    }
+
+    [Fact]
+    public void ChangeLocalization_leaves_the_profile_alone()
+    {
+        var organization = OrganizationWithFullProfile();
+
+        organization.ChangeLocalization(Localization.Create(Locale.En, [Locale.En], "Europe/London").Value);
+
+        Assert.Equal(KlippenName, organization.Name);
+        Assert.Equal(KlippenShortName, organization.ShortName);
+        Assert.Equal(KlippenOrganizationNumber, organization.OrganizationNumber);
+        Assert.Equal(KlippenContactDetails, organization.ContactDetails);
+        Assert.Equal(KlippenWebsite, organization.Website);
+        Assert.Equal(KlippenAddress, organization.Address);
+        Assert.Equal("NO", organization.Country);
+        Assert.Equal("NOK", organization.Currency);
+    }
+
     /// <summary>A new Organization with every profile field set to the Klippen values above.</summary>
     private static Organization OrganizationWithFullProfile()
     {
